@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手工洗牌</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  color: #333;
+  background: #f0f2f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+/* ── Modal shell ── */
+.modal {
+  background: #fff;
+  border-radius: 8px;
+  width: 840px;
+  max-width: 100%;
+  box-shadow: 0 6px 32px rgba(0,0,0,.18);
+  overflow: hidden;
+}
+
+/* ── Header ── */
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px 0;
+}
+.modal-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+.help-icon {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 1px solid #bbb;
+  color: #999;
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.close-btn {
+  font-size: 18px;
+  color: #999;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  line-height: 1;
+  border: none;
+  background: none;
+  transition: color .15s;
+}
+.close-btn:hover { color: #333; }
+
+/* ── Tabs ── */
+.tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 24px;
+  border-bottom: 1px solid #e8e8e8;
+  margin-top: 14px;
+}
+.tab {
+  padding: 10px 0;
+  margin-right: 28px;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all .15s;
+  font-weight: 500;
+  user-select: none;
+}
+.tab:hover { color: #5b50d6; }
+.tab.active {
+  color: #5b50d6;
+  border-bottom-color: #5b50d6;
+  font-weight: 600;
+}
+
+/* ── Content area ── */
+.modal-body { padding: 20px 24px 28px; }
+
+/* ── Info banner ── */
+.info-banner {
+  background: #f0f5ff;
+  border: 1px solid #d6e4ff;
+  border-radius: 6px;
+  padding: 11px 14px;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: #333;
+  line-height: 1.65;
+  margin-bottom: 20px;
+}
+.info-banner .ico {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #4870d8;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.link {
+  color: #5b50d6;
+  cursor: pointer;
+  text-decoration: none;
+}
+.link:hover { text-decoration: underline; opacity: .85; }
+
+/* ── Radio row ── */
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: #333;
+}
+.option-group {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.option-group .label {
+  color: #555;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.radio-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #333;
+}
+.radio-item input[type="radio"] {
+  accent-color: #5b50d6;
+  width: 14px; height: 14px;
+  cursor: pointer;
+}
+.divider-v {
+  width: 1px;
+  height: 18px;
+  background: #e8e8e8;
+}
+
+/* ── Section title ── */
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 12px;
+}
+
+/* ── Info table ── */
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 24px;
+  font-size: 13px;
+}
+.info-table tr {
+  border-bottom: 1px solid #f0f0f0;
+}
+.info-table tr:last-child { border-bottom: none; }
+.info-table td {
+  padding: 11px 16px;
+  vertical-align: top;
+  line-height: 1.6;
+}
+.info-table .td-key {
+  width: 120px;
+  font-weight: 600;
+  color: #333;
+  background: #fafafa;
+  white-space: nowrap;
+}
+.info-table .td-val {
+  color: #555;
+  flex: 1;
+}
+
+/* ── Primary button ── */
+.btn-primary {
+  background: #5b50d6;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s;
+  font-family: inherit;
+}
+.btn-primary:hover { background: #4a3fc5; }
+.btn-primary:active { background: #3d33a8; }
+
+/* ── Seed log section ── */
+.log-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 12px;
+}
+
+/* ── Collapsible version block ── */
+.version-block {
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.version-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #fafafa;
+  cursor: pointer;
+  user-select: none;
+  transition: background .15s;
+}
+.version-header:hover { background: #f3f3f3; }
+.version-header .arrow {
+  font-size: 10px;
+  color: #888;
+  transition: transform .2s;
+  display: inline-block;
+}
+.version-block.open .version-header .arrow { transform: rotate(0deg); }
+.version-block.closed .version-header .arrow { transform: rotate(-90deg); }
+.version-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+}
+
+/* ── Version body ── */
+.version-body {
+  border-top: 1px solid #f0f0f0;
+  padding: 16px;
+  display: block;
+}
+.version-block.closed .version-body { display: none; }
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 0;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+.meta-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+}
+.meta-key {
+  color: #888;
+  white-space: nowrap;
+  min-width: 84px;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.meta-val {
+  color: #333;
+  font-size: 12px;
+}
+
+/* ── Inner table ── */
+.seed-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.seed-table thead tr { background: #fafafa; }
+.seed-table th {
+  padding: 9px 14px;
+  text-align: left;
+  font-weight: 600;
+  color: #555;
+  border-bottom: 1px solid #e8e8e8;
+  font-size: 12px;
+}
+.seed-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f5f5f5;
+  color: #333;
+  font-size: 13px;
+}
+.seed-table tbody tr:last-child td { border-bottom: none; }
+.seed-table tbody tr:hover td { background: #fafcff; }
+.seed-table .col-rank { width: 70px; }
+.seed-table .col-id { }
+.seed-table .col-op { width: 100px; text-align: left; }
+
+/* ── V1 closed header ── */
+.version-block.closed .version-header { background: #fafafa; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-thumb { background: #d9d9d9; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="modal">
+
+  <!-- Header -->
+  <div class="modal-header">
+    <div class="modal-title">
+      手工洗牌
+      <span class="help-icon" title="帮助">?</span>
+    </div>
+    <button class="close-btn" onclick="this.closest('.modal').style.opacity='0'" title="关闭">×</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(this,'config')">配置洗牌</div>
+    <div class="tab" onclick="switchTab(this,'log')">配置日志</div>
+  </div>
+
+  <!-- Body -->
+  <div class="modal-body">
+
+    <!-- Info banner -->
+    <div class="info-banner">
+      <span class="ico">i</span>
+      <span>
+        手工洗牌通过训练种子实现最优分流。<b>V2 SR 链路现已支持即时回溯历史 14 天全量看板指标（含 P 值）</b>，点击种子明细即可深度校验实验均匀性。数据从洗牌后（非 4 点执行）第二天正式生效。查看
+        <a class="link" href="#" onclick="return false;">操作手册</a>
+      </span>
+    </div>
+
+    <!-- Options row -->
+    <div class="option-row">
+      <div class="option-group">
+        <span class="label">
+          选择种子类型
+          <span class="help-icon" title="说明">?</span>
+          ：
+        </span>
+        <label class="radio-item">
+          <input type="radio" name="seed-type" value="platform" checked onchange="updateSeedType()">
+          平台训练优选
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="seed-type" value="custom" onchange="updateSeedType()">
+          自定义输入
+        </label>
+      </div>
+
+      <div class="divider-v"></div>
+
+      <div class="option-group">
+        <span class="label">
+          配置洗牌方式
+          <span class="help-icon" title="说明">?</span>
+          ：
+        </span>
+        <label class="radio-item">
+          <input type="radio" name="shuffle-mode" value="auto" onchange="updateMode()">
+          自动配置
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="shuffle-mode" value="manual" checked onchange="updateMode()">
+          手动配置
+          <span style="color: #fa8c16; font-size: 11px; margin-left: 4px;">(需训练后手动操作生效)</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Training seed info -->
+    <div class="section-title">
+      训练种子信息
+      <button class="btn-primary" onclick="startTraining()">开始训练种子</button>
+    </div>
+
+    <table class="info-table">
+      <tr>
+        <td class="td-key">训练版本</td>
+        <td class="td-val">V3</td>
+      </tr>
+      <tr>
+        <td class="td-key">训练回溯周期</td>
+        <td class="td-val">过去14天 04:00~04:00分流日志</td>
+      </tr>
+      <tr>
+        <td class="td-key">训练回溯指标</td>
+        <td class="td-val">可运营转化率(用户在全场景)、可运营转化率(用户在场景内)</td>
+      </tr>
+      <tr>
+        <td class="td-key">实验分组信息</td>
+        <td class="td-val">
+          对照组(100210276)：49.0%；实验组A(100210277)：49.0%。注：剔除实验组B(100210277)：2%
+        </td>
+      </tr>
+    </table>
+
+    <!-- Training seed log -->
+    <div class="log-section-title">训练种子日志</div>
+
+    <!-- Version V2 — expanded -->
+    <div class="version-block open" id="block-v2">
+      <div class="version-header" onclick="toggleBlock('block-v2')">
+        <span class="arrow">▾</span>
+        <span class="version-name">训练版本V2</span>
+      </div>
+      <div class="version-body">
+        <div class="meta-grid">
+          <div class="meta-row">
+            <span class="meta-key">操作人：</span>
+            <span class="meta-val">李四(si01.li)</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">操作时间：</span>
+            <span class="meta-val">2024-08-30 15:58:58</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">训练回溯周期：</span>
+            <span class="meta-val">2024-08-15 04:00~2024-08-28 04:00</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">种子失效期：</span>
+            <span class="meta-val">2024-09-01 00:00:00</span>
+          </div>
+          <div class="meta-row" style="grid-column:1/-1">
+            <span class="meta-key">训练回溯结果：</span>
+            <a class="link meta-val" href="#" onclick="return false;">V2明细数据</a>
+          </div>
+        </div>
+
+        <table class="seed-table">
+          <thead>
+            <tr>
+              <th class="col-rank">排名</th>
+              <th class="col-id">种子id</th>
+              <th style="width: 120px;">诊断分析</th>
+              <th class="col-op">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>7710153666</td>
+              <td><a class="link" href="#" onclick="goToSRBoard('7710153666')">回溯全量指标</a></td>
+              <td><a class="link" href="#" onclick="handleShuffleConfig(event,'7710153666')">配置洗牌</a></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>8520718784</td>
+              <td><a class="link" href="#" onclick="goToSRBoard('8520718784')">回溯全量指标</a></td>
+              <td><a class="link" href="#" onclick="handleShuffleConfig(event,'8520718784')">配置洗牌</a></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>9429558723</td>
+              <td><a class="link" href="#" onclick="goToSRBoard('9429558723')">回溯全量指标</a></td>
+              <td><a class="link" href="#" onclick="handleShuffleConfig(event,'9429558723')">配置洗牌</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Version V1 — collapsed -->
+    <div class="version-block closed" id="block-v1">
+      <div class="version-header" onclick="toggleBlock('block-v1')">
+        <span class="arrow">▾</span>
+        <span class="version-name">训练版本V1</span>
+      </div>
+      <div class="version-body">
+        <div class="meta-grid">
+          <div class="meta-row">
+            <span class="meta-key">操作人：</span>
+            <span class="meta-val">张三(si01.li)</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">操作时间：</span>
+            <span class="meta-val">2024-08-15 10:22:00</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">训练回溯周期：</span>
+            <span class="meta-val">2024-08-01 04:00~2024-08-14 04:00</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">种子失效期：</span>
+            <span class="meta-val">2024-08-20 00:00:00</span>
+          </div>
+          <div class="meta-row" style="grid-column:1/-1">
+            <span class="meta-key">训练回溯结果：</span>
+            <a class="link meta-val" href="#" onclick="return false;">V1明细数据</a>
+          </div>
+        </div>
+        <table class="seed-table">
+          <thead>
+            <tr>
+              <th class="col-rank">排名</th>
+              <th class="col-id">种子id</th>
+              <th style="width: 120px;">诊断分析</th>
+              <th class="col-op">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>6610243577</td>
+              <td><a class="link" href="#" onclick="goToSRBoard('6610243577')">回溯全量指标</a></td>
+              <td><a class="link" href="#" onclick="handleShuffleConfig(event,'6610243577')">配置洗牌</a></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>7720834688</td>
+              <td><a class="link" href="#" onclick="goToSRBoard('7720834688')">回溯全量指标</a></td>
+              <td><a class="link" href="#" onclick="handleShuffleConfig(event,'7720834688')">配置洗牌</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /modal-body -->
+</div><!-- /modal -->
+
+<!-- ── Toast ── -->
+<div id="toast" style="
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#333;color:#fff;padding:9px 20px;border-radius:5px;font-size:13px;
+  opacity:0;transition:all .22s;pointer-events:none;white-space:nowrap;z-index:9999
+"></div>
+
+<script>
+function switchTab(el, name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  toast('切换到：' + el.textContent.trim());
+}
+
+function toggleBlock(id) {
+  const block = document.getElementById(id);
+  const isOpen = block.classList.contains('open');
+  block.classList.toggle('open', !isOpen);
+  block.classList.toggle('closed', isOpen);
+}
+
+function startTraining() {
+  const mode = document.querySelector('input[name="shuffle-mode"]:checked').value;
+  if (mode === 'manual') {
+    if (confirm('当前为“手动配置”模式，训练成功后系统不会自动洗牌，需您手动确认。是否继续？')) {
+      toast('开始训练种子…');
+    }
+  } else {
+    toast('开始训练种子…');
+  }
+}
+
+function handleShuffleConfig(e, seedId) {
+  e.preventDefault();
+  toast('配置洗牌：种子 ' + seedId);
+}
+
+function goToSRBoard(seedId) {
+  const expId = '45851301'; // 示例实验 ID
+  const url = `结果页.html?exp_id=${expId}&seed_id=${seedId}`;
+  window.open(url, '_blank');
+}
+
+function updateSeedType() {
+  const v = document.querySelector('input[name="seed-type"]:checked').value;
+  toast(v === 'platform' ? '已选择：平台训练优选' : '已选择：自定义输入');
+}
+
+function updateMode() {
+  const v = document.querySelector('input[name="shuffle-mode"]:checked').value;
+  toast(v === 'auto' ? '已选择：自动配置' : '已选择：手动配置');
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  el.style.transform = 'translateX(-50%) translateY(0)';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(-50%) translateY(8px)';
+  }, 2000);
+}
+</script>
+</body>
+</html>

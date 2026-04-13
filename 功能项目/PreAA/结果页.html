@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SR看板 - Pre-AA回溯</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            font-size: 14px;
+            color: #333;
+            background: #f4f7f9;
+            padding: 20px;
+        }
+
+        /* ── Header & Breadcrumbs ── */
+        .header {
+            background: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .breadcrumbs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #8c8c8c;
+            font-size: 13px;
+        }
+        .breadcrumbs span { color: #333; font-weight: 500; }
+        .breadcrumbs .separator { color: #bfbfbf; }
+
+        .btn-back {
+            background: #fff;
+            border: 1px solid #d9d9d9;
+            padding: 6px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .btn-back:hover { border-color: #5b50d6; color: #5b50d6; }
+
+        /* ── Main Content ── */
+        .content-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            padding: 24px;
+            min-height: 600px;
+        }
+
+        /* ── Filter Row ── */
+        .filter-row {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .filter-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .filter-label {
+            font-weight: 500;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        /* ── Select Styling ── */
+        select {
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            outline: none;
+            min-width: 200px;
+            cursor: pointer;
+        }
+        select:focus { border-color: #5b50d6; }
+
+        /* ── Date Lock Display ── */
+        .date-lock {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f5f5f5;
+            padding: 8px 16px;
+            border-radius: 4px;
+            border: 1px solid #e8e8e8;
+            color: #666;
+            cursor: not-allowed;
+            font-size: 13px;
+        }
+        .lock-icon { font-size: 12px; }
+
+        /* ── Tabs ── */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #f0f0f0;
+            margin-bottom: 24px;
+        }
+        .tab {
+            padding: 12px 24px;
+            font-weight: 600;
+            color: #5b50d6;
+            border-bottom: 2px solid #5b50d6;
+            margin-bottom: -2px;
+            cursor: default;
+        }
+
+        /* ── Mock Data Table ── */
+        .table-container {
+            border: 1px solid #f0f0f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            background: #fafafa;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        tr:last-child td { border-bottom: none; }
+        .status-tag {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .tag-success { background: #f6ffed; border: 1px solid #b7eb8f; color: #52c41a; }
+        .tag-error { background: #fff1f0; border: 1px solid #ffa39e; color: #f5222d; }
+
+        .p-value { font-family: monospace; }
+        .p-high { color: #52c41a; font-weight: bold; }
+        .p-low { color: #f5222d; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="breadcrumbs">
+            实验列表 <span class="separator">/</span>
+            实验 ID: <span id="exp-id-display">-</span> <span class="separator">/</span>
+            种子 ID: <span id="seed-id-display">-</span>
+        </div>
+        <button class="btn-back" onclick="window.close()">返回手工洗牌</button>
+    </div>
+
+    <div class="content-card">
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab">不去重</div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-row">
+            <div class="filter-item">
+                <span class="filter-label">选择看板</span>
+                <select id="board-selector">
+                    <option value="core">核心指标看板 (推荐)</option>
+                    <option value="growth">用增转化看板</option>
+                    <option value="algo">搜推算法深度指标</option>
+                    <option value="retention">用户留存分析看板</option>
+                </select>
+            </div>
+
+            <div class="filter-item">
+                <span class="filter-label">查询周期</span>
+                <div class="date-lock">
+                    <span class="lock-icon">🔒</span>
+                    回溯周期（固定）：<span id="date-range">2024-08-15 ~ 2024-08-28</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>指标名称</th>
+                        <th>对照组</th>
+                        <th>实验组A</th>
+                        <th>相对提升</th>
+                        <th>P值 (科学性校验)</th>
+                        <th>结论</th>
+                    </tr>
+                </thead>
+                <tbody id="data-body">
+                    <!-- Mock Data -->
+                    <tr>
+                        <td>UV金额 (GMV/UV)</td>
+                        <td>￥12.45</td>
+                        <td>￥12.48</td>
+                        <td>+0.24%</td>
+                        <td class="p-value p-high">0.8562</td>
+                        <td><span class="status-tag tag-success">均匀</span></td>
+                    </tr>
+                    <tr>
+                        <td>订单转化率 (CR)</td>
+                        <td>4.52%</td>
+                        <td>4.53%</td>
+                        <td>+0.11%</td>
+                        <td class="p-value p-high">0.9124</td>
+                        <td><span class="status-tag tag-success">均匀</span></td>
+                    </tr>
+                    <tr>
+                        <td>人均曝光次数</td>
+                        <td>45.2</td>
+                        <td>45.5</td>
+                        <td>+0.66%</td>
+                        <td class="p-value p-high">0.7231</td>
+                        <td><span class="status-tag tag-success">均匀</span></td>
+                    </tr>
+                    <tr>
+                        <td>IPV (详情页UV)</td>
+                        <td>12,452</td>
+                        <td>12,488</td>
+                        <td>+0.29%</td>
+                        <td class="p-value p-high">0.8845</td>
+                        <td><span class="status-tag tag-success">均匀</span></td>
+                    </tr>
+                    <tr>
+                        <td>加购转化率</td>
+                        <td>12.5%</td>
+                        <td>13.2%</td>
+                        <td>+5.6%</td>
+                        <td class="p-value p-low">0.0321</td>
+                        <td><span class="status-tag tag-error">显著差异</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // 获取 URL 参数
+        function getQueryParams() {
+            const params = {};
+            const search = window.location.search.substring(1);
+            if (search) {
+                search.split('&').forEach(pair => {
+                    const [key, value] = pair.split('=');
+                    params[key] = decodeURIComponent(value);
+                });
+            }
+            return params;
+        }
+
+        window.onload = function() {
+            const params = getQueryParams();
+            if (params.exp_id) {
+                document.getElementById('exp-id-display').textContent = params.exp_id;
+            }
+            if (params.seed_id) {
+                document.getElementById('seed-id-display').textContent = params.seed_id;
+            }
+
+            // 模拟切换看板加载动画
+            document.getElementById('board-selector').onchange = function() {
+                const body = document.getElementById('data-body');
+                body.style.opacity = '0.5';
+                setTimeout(() => {
+                    body.style.opacity = '1';
+                }, 300);
+            };
+        };
+    </script>
+</body>
+</html>

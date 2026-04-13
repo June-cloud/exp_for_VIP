@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>标签管理 - V2.4 完整版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f3f4f6; }
+        
+        /* 选中态边框动画 */
+        .select-card { transition: all 0.2s; border: 1px solid #e5e7eb; cursor: pointer; }
+        .select-card:not(.disabled):hover { border-color: #3b82f6; background-color: #eff6ff; }
+        .select-card.active { border-color: #2563eb; background-color: #eff6ff; ring: 2px solid #2563eb; box-shadow: 0 0 0 1px #2563eb; }
+        
+        /* 禁用态样式 - 深度灰化 */
+        .select-card.disabled { opacity: 0.5; cursor: not-allowed; background-color: #f3f4f6; border-color: #e5e7eb; }
+        .disabled-section { pointer-events: none; opacity: 0.6; filter: grayscale(100%); user-select: none; }
+        
+        /* 滚动条 */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 气泡弹窗动画 */
+        .popover-enter { animation: popoverIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes popoverIn { from { opacity: 0; transform: scale(0.9) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+        /* 模拟多选输入框样式 */
+        .multi-select-box { min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; background: white; border: 1px solid #e5e7eb; border-radius: 0.375rem; padding: 2px 8px; transition: border-color 0.15s; }
+        .multi-select-box:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
+        .tag-item { background-color: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; border-radius: 0.25rem; padding: 0 6px; font-size: 0.75rem; display: flex; align-items: center; height: 24px; white-space: nowrap;}
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center h-screen space-y-4">
+
+    <!-- 演示入口按钮 -->
+    <div class="space-x-4">
+        <button onclick="openModal('create')" class="px-6 py-3 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 font-medium">
+            <i class="fa-solid fa-plus mr-2"></i>演示：新建模式
+        </button>
+        <button onclick="openModal('edit')" class="px-6 py-3 bg-orange-500 text-white rounded-lg shadow hover:bg-orange-600 font-medium">
+            <i class="fa-solid fa-pen-to-square mr-2"></i>演示：编辑模式
+        </button>
+    </div>
+    <p class="text-gray-500 text-sm">点击不同按钮查看交互差异</p>
+
+    <!-- 模态框 -->
+    <div id="create-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <!-- 遮罩 -->
+        <div class="absolute inset-0 bg-gray-900 bg-opacity-50 transition-opacity" onclick="closeModal()"></div>
+
+        <!-- 弹窗主体 -->
+        <div class="bg-white rounded-xl shadow-2xl w-[850px] max-h-[90vh] flex flex-col z-10 transform transition-all scale-100">
+            
+            <!-- 头部 -->
+            <div class="px-6 py-4 border-b flex justify-between items-center bg-gray-50 rounded-t-xl">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-800" id="modal-title">新建标签</h3>
+                    <p class="text-xs text-gray-500 mt-1">支持人群、商品、请求等多维度实体标签管理</p>
+                </div>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 transition">
+                    <i class="fa-solid fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <!-- 内容滚动区 -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-6 space-y-8">
+
+                <!-- Step 1: 实体类型选择 -->
+                <section id="section-entity">
+                    <label class="block text-sm font-bold text-gray-800 mb-3 flex items-center">
+                        <span class="bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center mr-2">1</span>
+                        选择实体类型
+                    </label>
+                    <div class="grid grid-cols-3 gap-4">
+                        <!-- 人群 (可用) -->
+                        <div class="select-card active p-4 rounded-lg flex items-center space-x-3" id="card-user" onclick="!this.classList.contains('disabled') && selectEntity('user', this)">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-gray-800">人群 (User)</div>
+                                <div class="text-xs text-gray-500">用户分群、行为圈选</div>
+                            </div>
+                        </div>
+                        <!-- 商品 (禁用) -->
+                        <div class="select-card disabled p-4 rounded-lg flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-box-open"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-gray-400">商品 (Item)</div>
+                                <div class="text-xs text-gray-400">暂未开放</div>
+                            </div>
+                        </div>
+                        <!-- 请求 (禁用) -->
+                        <div class="select-card disabled p-4 rounded-lg flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-magnifying-glass-chart"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-sm text-gray-400">请求 (Query)</div>
+                                <div class="text-xs text-gray-400">暂未开放</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Step 2: 关联键与基础信息 -->
+                <section class="grid grid-cols-2 gap-6">
+                    <!-- 关联键 (动态渲染) -->
+                    <div id="section-key">
+                        <label class="block text-sm font-bold text-gray-800 mb-2 flex items-center">
+                            <span class="bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center mr-2">2</span>
+                            系统主键 (System Key)
+                        </label>
+                        <div id="key-container" class="flex flex-wrap gap-3">
+                            <!-- mid (默认) -->
+                            <label class="inline-flex items-center px-3 py-2 border rounded cursor-pointer bg-blue-50 border-blue-200 text-blue-700 transition-colors">
+                                <input type="radio" name="entity_key" value="mid" checked class="mr-2 text-blue-600 form-radio">
+                                <span class="text-sm font-medium">设备号 (mid)</span>
+                            </label>
+                            <!-- uid (禁用) -->
+                            <label class="inline-flex items-center px-3 py-2 border rounded cursor-not-allowed bg-gray-50 text-gray-400 opacity-70">
+                                <input type="radio" name="entity_key" value="uid" disabled class="mr-2 text-gray-300 form-radio">
+                                <span class="text-sm font-medium">账号ID (uid)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 标签名称 (始终可编辑) -->
+                    <div>
+                        <label class="block text-sm font-bold text-gray-800 mb-2">标签名称 <span class="text-red-500">*</span></label>
+                        <input type="text" id="input-name" placeholder="请输入唯一名称" class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                    </div>
+
+                    <!-- 描述 (始终可编辑) -->
+                    <div class="col-span-2">
+                        <label class="block text-sm font-bold text-gray-800 mb-2">描述</label>
+                        <textarea id="input-desc" placeholder="请输入标签描述、口径定义..." class="w-full border border-gray-300 rounded px-3 py-2 text-sm h-16 resize-none focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                    </div>
+                </section>
+
+                <hr class="border-gray-200">
+
+                <!-- Step 3: 圈选方式配置 (动态面板) -->
+                <section id="section-rules">
+                    <label class="block text-sm font-bold text-gray-800 mb-4 flex items-center">
+                        <span class="bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center mr-2">3</span>
+                        配置圈选规则
+                    </label>
+
+                    <!-- 模式 Tab -->
+                    <div class="flex border-b border-gray-200 mb-4" id="mode-tabs">
+                        <button class="px-4 py-2 text-sm font-bold text-blue-600 border-b-2 border-blue-600 transition-colors" onclick="switchMode('behavior', this)">用户行为圈选</button>
+                        <button class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition-colors" onclick="switchMode('custom', this)">自定义表导入</button>
+                    </div>
+
+                    <!-- 面板 A: 用户行为 -->
+                    <div id="panel-behavior" class="space-y-4 fade-in">
+                        <!-- 平台 -->
+                        <div class="flex items-center space-x-6 bg-gray-50 p-3 rounded border border-gray-100">
+                            <span class="text-sm font-medium text-gray-700">平台范围:</span>
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="radio" name="pf" checked class="text-blue-600 focus:ring-blue-500 rule-input">
+                                <span class="ml-2 text-sm">APP</span>
+                            </label>
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="radio" name="pf" class="text-blue-600 focus:ring-blue-500 rule-input">
+                                <span class="ml-2 text-sm">小程序</span>
+                            </label>
+                        </div>
+
+                        <!-- 规则生成器 -->
+                        <div class="border rounded-lg p-4 space-y-3 relative">
+                            <!-- 竖线连接符 -->
+                            <div class="absolute left-[19px] top-9 bottom-9 w-0.5 bg-gray-200 z-0"></div>
+                            
+                            <!-- 规则行 1 -->
+                            <div class="flex items-start space-x-2 relative z-10">
+                                <div class="w-2 h-2 rounded-full bg-blue-500 mt-4 mr-1"></div>
+                                
+                                <!-- 框1: 事件类型 -->
+                                <select class="rule-input border rounded px-2 py-2 text-sm bg-white w-32 focus:border-blue-500 outline-none h-[38px]">
+                                    <option>页面浏览</option>
+                                    <option>模块曝光</option>
+                                    <option>模块点击</option>
+                                </select>
+                                
+                                <!-- 框2: 统计维度 -->
+                                <select class="rule-input border rounded px-2 py-2 text-sm bg-white w-24 focus:border-blue-500 outline-none h-[38px]">
+                                    <option>页面</option>
+                                    <option selected>场</option>
+                                    <option>模块</option>
+                                </select>
+
+                                <!-- 框3: 多选值 -->
+                                <div class="flex-1 multi-select-box relative group cursor-text rule-input-box">
+                                    <span class="tag-item">搜索列表页 <i class="fa-solid fa-xmark ml-1 cursor-pointer hover:text-blue-800 delete-tag"></i></span>
+                                    <span class="tag-item">档期列表页 <i class="fa-solid fa-xmark ml-1 cursor-pointer hover:text-blue-800 delete-tag"></i></span>
+                                    <input type="text" class="rule-input flex-1 outline-none text-sm min-w-[60px] h-full bg-transparent" placeholder="">
+                                    <i class="fa-solid fa-angle-down text-gray-400 absolute right-2 pointer-events-none"></i>
+                                </div>
+
+                                <button class="text-gray-400 hover:text-red-500 pt-2 px-1 rule-btn"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                            
+                            <!-- 逻辑标 -->
+                            <div class="ml-6 text-[10px] text-blue-600 bg-blue-50 px-1 rounded w-fit border border-blue-100">AND</div>
+
+                            <!-- 规则行 2 -->
+                            <div class="flex items-start space-x-2 relative z-10">
+                                <div class="w-2 h-2 rounded-full bg-blue-500 mt-4 mr-1"></div>
+                                <select class="rule-input border rounded px-2 py-2 text-sm bg-white w-32 focus:border-blue-500 outline-none h-[38px]">
+                                    <option>模块点击</option>
+                                </select>
+                                <select class="rule-input border rounded px-2 py-2 text-sm bg-white w-24 focus:border-blue-500 outline-none h-[38px]">
+                                    <option>模块</option>
+                                </select>
+                                <div class="flex-1 multi-select-box relative group cursor-text rule-input-box">
+                                    <input type="text" class="rule-input flex-1 outline-none text-sm min-w-[60px] h-full bg-transparent" placeholder="请选择或输入模块...">
+                                    <i class="fa-solid fa-angle-down text-gray-400 absolute right-2 pointer-events-none"></i>
+                                </div>
+                                <button class="text-gray-400 hover:text-red-500 pt-2 px-1 rule-btn"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+
+                            <button id="btn-add-rule" class="ml-4 text-sm text-blue-600 hover:underline flex items-center mt-2">
+                                <i class="fa-solid fa-plus-circle mr-1"></i> 添加规则
+                            </button>
+                        </div>
+
+                        <!-- 日期选择 -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">开始日期</label>
+                                <input type="date" class="rule-input w-full border rounded px-3 py-2 text-sm focus:border-blue-500 outline-none" id="behavior-start-date">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">结束日期 <span class="text-xs text-orange-500 font-normal ml-1">(距今不可超90天)</span></label>
+                                <input type="date" class="rule-input w-full border rounded px-3 py-2 text-sm focus:border-blue-500 outline-none" id="behavior-end-date">
+                                <p class="text-[10px] text-gray-400 mt-1" id="max-date-hint"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 面板 B: 自定义表 (新增面板) -->
+                    <div id="panel-custom" class="hidden space-y-5 fade-in">
+                        <!-- 频率选择 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">更新模式</label>
+                            <div class="grid grid-cols-2 gap-4">
+                                <label class="border rounded-lg p-3 cursor-pointer hover:border-blue-500 flex items-start space-x-2 relative bg-white rule-input-label">
+                                    <input type="radio" name="freq" value="daily" checked onclick="toggleCustomType('daily')" class="mt-1 text-blue-600 rule-input">
+                                    <div>
+                                        <div class="text-sm font-bold text-gray-800">每日更新</div>
+                                        <div class="text-xs text-gray-500">数据每日T+1滚动更新，支持历史回溯</div>
+                                    </div>
+                                </label>
+                                <label class="border rounded-lg p-3 cursor-pointer hover:border-blue-500 flex items-start space-x-2 bg-white rule-input-label">
+                                    <input type="radio" name="freq" value="adhoc" onclick="toggleCustomType('adhoc')" class="mt-1 text-blue-600 rule-input">
+                                    <div>
+                                        <div class="text-sm font-bold text-gray-800">临时分析</div>
+                                        <div class="text-xs text-gray-500">一次性快照数据，支持带dt或全量表</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 动态表单容器 -->
+                        <div class="bg-gray-50 border border-gray-200 rounded p-5 space-y-4">
+                            
+                            <!-- 临时分析特有：结构选择 -->
+                            <div id="adhoc-structure" class="hidden pb-4 border-b border-gray-200">
+                                <span class="text-sm font-medium text-gray-700 mr-4">表结构类型:</span>
+                                <label class="inline-flex items-center mr-6 cursor-pointer rule-input-label">
+                                    <input type="radio" name="struc" checked onclick="toggleDtInput(true)" class="text-blue-600 rule-input">
+                                    <span class="ml-2 text-sm">按时间分区 (关联外键, dt)</span>
+                                </label>
+                                <label class="inline-flex items-center cursor-pointer rule-input-label">
+                                    <input type="radio" name="struc" onclick="toggleDtInput(false)" class="text-blue-600 rule-input">
+                                    <span class="ml-2 text-sm">静态全量表 (仅关联外键)</span>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-12 gap-4">
+                                <!-- 表关联列名 -->
+                                <div class="col-span-4">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                                        表关联列名 <span class="text-red-500">*</span>
+                                        <i class="fa-solid fa-circle-question text-gray-300 ml-1" title="Hive表中对应系统主键的字段名"></i>
+                                    </label>
+                                    <input type="text" id="foreign-key-input" placeholder="e.g. device_id" value="mid" class="rule-input w-full border rounded px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                    <p class="text-[10px] text-gray-400 mt-1">即表中哪个字段代表 <span id="fk-hint">mid</span></p>
+                                </div>
+
+                                <!-- 来源表名 -->
+                                <div class="col-span-8">
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Hive 来源表 <span class="text-red-500">*</span></label>
+                                    <div class="flex">
+                                        <input type="text" placeholder="database.table_name" class="rule-input flex-1 border rounded-l px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                                        <button onclick="simulateVerify(this)" class="rule-btn bg-white border border-l-0 px-4 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-r transition">
+                                            <i class="fa-solid fa-check-to-slot mr-1"></i> 校验
+                                        </button>
+                                    </div>
+                                    <div id="verify-msg" class="hidden mt-1 text-xs flex items-center">
+                                        <!-- JS 填充 -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 日期选择 -->
+                            <div id="date-row">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">数据查询窗口</label>
+                                <div class="flex items-center space-x-2">
+                                    <div class="relative flex-1">
+                                        <input type="date" class="rule-input w-full border rounded px-3 py-2 text-sm focus:border-blue-500 outline-none">
+                                        <span class="absolute right-3 top-2 text-gray-400 pointer-events-none"><i class="fa-regular fa-calendar"></i></span>
+                                    </div>
+                                    <span class="text-gray-400 font-bold">-</span>
+                                    <div class="relative flex-1">
+                                        <input type="date" class="w-full border rounded px-3 py-2 text-sm bg-gray-100 text-gray-500" disabled value="2099-12-31" id="end-date-input">
+                                        <span class="absolute right-3 top-2 text-gray-400 pointer-events-none"><i class="fa-regular fa-calendar"></i></span>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1" id="date-hint">每日更新任务，结束日期默认为长期有效。</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 底部操作栏 -->
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end space-x-3 rounded-b-xl relative">
+                <button onclick="closeModal()" class="px-5 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">取消</button>
+                
+                <!-- 保存按钮容器 -->
+                <div class="relative">
+                    <button id="btn-save" onclick="showConfirm()" class="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 shadow-md">
+                        保存
+                    </button>
+
+                    <!-- 二次确认气泡 -->
+                    <div id="confirm-popover" class="hidden absolute bottom-full right-0 mb-3 w-72 bg-white rounded-lg shadow-xl border border-gray-200 p-4 z-50 popover-enter">
+                        <div class="flex items-start space-x-3">
+                            <i class="fa-solid fa-circle-exclamation text-orange-500 mt-0.5"></i>
+                            <div>
+                                <div class="text-sm font-bold text-gray-800 mb-1">确认保存吗？</div>
+                                <p class="text-xs text-gray-500 leading-snug">保存后，人群粒度、圈选规则等核心条件将<span class="text-orange-600 font-bold">不可修改</span>。</p>
+                            </div>
+                        </div>
+                        <div class="flex justify-end mt-3 space-x-2">
+                            <button onclick="hideConfirm()" class="px-3 py-1 text-xs border rounded hover:bg-gray-50">取消</button>
+                            <button onclick="submitForm()" class="px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700">确认</button>
+                        </div>
+                        <!-- 小三角 -->
+                        <div class="absolute -bottom-1.5 right-6 w-3 h-3 bg-white border-b border-r border-gray-200 transform rotate-45"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS 逻辑 -->
+    <script>
+        // 当前模式：create | edit
+        let currentMode = 'create';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initDateLimit();
+        });
+
+        // 1. 打开弹窗逻辑
+        function openModal(mode) { 
+            currentMode = mode;
+            const modal = document.getElementById('create-modal');
+            const title = document.getElementById('modal-title');
+            
+            // 重置状态
+            resetForm();
+
+            if (mode === 'edit') {
+                title.innerText = "编辑标签";
+                // 模拟回填数据
+                document.getElementById('input-name').value = "2026双11高价值用户";
+                document.getElementById('input-desc').value = "这是用于复盘的核心人群包...";
+                
+                // 禁用核心配置区
+                disableConfigAreas(true);
+            } else {
+                title.innerText = "新建标签";
+                disableConfigAreas(false);
+            }
+
+            modal.classList.remove('hidden'); 
+        }
+
+        function closeModal() { 
+            document.getElementById('create-modal').classList.add('hidden'); 
+            hideConfirm();
+        }
+
+        // 2. 禁用/启用 配置区域逻辑
+        function disableConfigAreas(isDisabled) {
+            const entitySec = document.getElementById('section-entity');
+            const keySec = document.getElementById('section-key');
+            const ruleSec = document.getElementById('section-rules');
+            
+            if (isDisabled) {
+                // 视觉置灰
+                entitySec.classList.add('disabled-section');
+                keySec.classList.add('disabled-section');
+                ruleSec.classList.add('disabled-section');
+                
+                // 表单禁用
+                const inputs = ruleSec.querySelectorAll('.rule-input, .rule-btn');
+                inputs.forEach(el => el.disabled = true);
+                
+                // 模拟多选框禁用
+                document.querySelectorAll('.multi-select-box').forEach(el => el.classList.add('bg-gray-50', 'cursor-not-allowed'));
+                document.querySelectorAll('.delete-tag').forEach(el => el.style.display = 'none'); // 隐藏删除标签
+                document.querySelectorAll('.rule-input-label').forEach(el => el.style.cursor = 'not-allowed');
+            } else {
+                entitySec.classList.remove('disabled-section');
+                keySec.classList.remove('disabled-section');
+                ruleSec.classList.remove('disabled-section');
+                
+                const inputs = ruleSec.querySelectorAll('.rule-input, .rule-btn');
+                inputs.forEach(el => el.disabled = false);
+
+                document.querySelectorAll('.multi-select-box').forEach(el => el.classList.remove('bg-gray-50', 'cursor-not-allowed'));
+                document.querySelectorAll('.delete-tag').forEach(el => el.style.display = '');
+                document.querySelectorAll('.rule-input-label').forEach(el => el.style.cursor = 'pointer');
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('input-name').value = "";
+            document.getElementById('input-desc').value = "";
+            // 恢复Tab状态
+            switchMode('behavior', document.querySelector('#mode-tabs button:first-child'));
+        }
+
+        // 3. 实体选择逻辑
+        function selectEntity(type, cardEl) {
+            if (currentMode === 'edit') return; // 编辑模式不可点
+            // UI 切换逻辑省略... (当前只有User可选)
+        }
+
+        // 4. 二次确认气泡逻辑
+        function showConfirm() {
+            if (currentMode === 'edit') {
+                // 编辑模式直接保存
+                submitForm();
+                return;
+            }
+            document.getElementById('confirm-popover').classList.remove('hidden');
+        }
+
+        function hideConfirm() {
+            document.getElementById('confirm-popover').classList.add('hidden');
+        }
+
+        function submitForm() {
+            hideConfirm();
+            alert(currentMode === 'create' ? '提交成功，开始初始化数据...' : '修改保存成功！');
+            closeModal();
+        }
+
+        // 5. 切换模式面板 (Tab)
+        function switchMode(modeId, btnEl) {
+            if (currentMode === 'edit' && modeId !== 'behavior') return; // 编辑模式简单阻止
+
+            // 更新 Tab 样式
+            const tabs = btnEl.parentElement.querySelectorAll('button');
+            tabs.forEach(t => {
+                t.className = 'px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition-colors';
+            });
+            btnEl.className = 'px-4 py-2 text-sm font-bold text-blue-600 border-b-2 border-blue-600 transition-colors';
+
+            // 切换面板显示
+            document.getElementById('panel-behavior').classList.add('hidden');
+            document.getElementById('panel-custom').classList.add('hidden');
+            document.getElementById('panel-' + modeId).classList.remove('hidden');
+        }
+
+        // 6. 自定义表单逻辑
+        function toggleCustomType(type) {
+            const structDiv = document.getElementById('adhoc-structure');
+            const dateRow = document.getElementById('date-row');
+            const dateHint = document.getElementById('date-hint');
+            const endDateInput = document.getElementById('end-date-input');
+
+            if (type === 'daily') {
+                structDiv.classList.add('hidden');
+                dateRow.classList.remove('hidden');
+                endDateInput.disabled = true;
+                endDateInput.value = "2099-12-31";
+                endDateInput.classList.add('bg-gray-100');
+                dateHint.innerText = "每日更新任务，结束日期默认为长期有效。";
+            } else {
+                structDiv.classList.remove('hidden');
+                dateRow.classList.remove('hidden');
+                endDateInput.disabled = false;
+                endDateInput.value = "";
+                endDateInput.classList.remove('bg-gray-100');
+                dateHint.innerText = "临时分析支持选择特定的历史时间段。";
+                
+                const dtRadio = document.querySelector('input[name="struc"][checked]');
+                if(dtRadio) toggleDtInput(dtRadio.parentElement.innerText.includes('dt')); 
+            }
+        }
+
+        function toggleDtInput(hasDt) {
+            const dateRow = document.getElementById('date-row');
+            if (hasDt) {
+                dateRow.classList.remove('hidden');
+            } else {
+                dateRow.classList.add('hidden');
+            }
+        }
+
+        function simulateVerify(btn) {
+            const originalText = btn.innerHTML;
+            const msgDiv = document.getElementById('verify-msg');
+            const fkVal = document.getElementById('foreign-key-input').value;
+            
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> 校验中';
+            btn.disabled = true;
+            msgDiv.classList.add('hidden');
+
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                msgDiv.innerHTML = `<span class="text-green-600"><i class="fa-solid fa-circle-check mr-1"></i> 权限正常，包含字段: ${fkVal}, dt</span>`;
+                msgDiv.classList.remove('hidden');
+            }, 800);
+        }
+
+        // 7. 日期限制逻辑
+        function initDateLimit() {
+            const today = new Date();
+            const maxDate = new Date();
+            maxDate.setDate(today.getDate() + 90);
+            
+            const yyyy = maxDate.getFullYear();
+            const mm = String(maxDate.getMonth() + 1).padStart(2, '0');
+            const dd = String(maxDate.getDate()).padStart(2, '0');
+            const maxDateStr = `${yyyy}-${mm}-${dd}`;
+
+            const endDateInput = document.getElementById('behavior-end-date');
+            const hint = document.getElementById('max-date-hint');
+            
+            if(endDateInput) {
+                endDateInput.max = maxDateStr;
+                endDateInput.value = maxDateStr;
+                hint.innerText = `结束日期最大可选至：${maxDateStr}`;
+            }
+        }
+    </script>
+</body>
+</html>

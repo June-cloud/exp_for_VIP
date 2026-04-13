@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>实验人群包平台</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:13px; color:#333; background:#f5f6fa; }
+
+/* ===== VARIABLES ===== */
+:root {
+  --blue:#1677ff; --blue-light:#e6f4ff; --blue-border:#91caff;
+  --green:#52c41a; --green-light:#f6ffed; --green-border:#b7eb8f;
+  --red:#ff4d4f; --red-light:#fff1f0; --red-border:#ffa39e;
+  --orange:#fa8c16; --orange-light:#fff7e6; --orange-border:#ffd591;
+  --purple:#722ed1; --purple-light:#f9f0ff; --purple-border:#d3adf7;
+  --gray:#8c8c8c; --gray-light:#f5f5f5; --gray-border:#d9d9d9;
+  --border:#f0f0f0; --bg:#fafafa;
+}
+
+/* ===== TOP NAV ===== */
+.top-nav {
+  background:#fff; border-bottom:1px solid #e8e8e8;
+  height:46px; display:flex; align-items:center; padding:0 16px; gap:4px;
+  position:sticky; top:0; z-index:200; box-shadow:0 1px 4px rgba(0,0,0,.06);
+}
+.nav-logo { width:48px;height:26px;background:var(--blue);border-radius:4px;margin-right:12px;flex-shrink:0; }
+.nav-item { padding:0 12px;height:46px;display:flex;align-items:center;font-size:13px;color:#333;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;gap:3px; }
+.nav-item:hover { color:var(--blue); }
+.nav-item.active { color:var(--blue);border-bottom-color:var(--blue); }
+.nav-right { margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px;color:#555;white-space:nowrap; }
+.nav-right .version { color:var(--blue);font-weight:600; }
+
+/* ===== PAGE NAV TABS ===== */
+.page-tabs {
+  background:#fff; border-bottom:1px solid #e8e8e8;
+  display:flex; align-items:center; padding:0 20px; gap:0;
+}
+.page-tab { padding:13px 0;margin-right:28px;font-size:13px;color:#666;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap; }
+.page-tab.active { color:var(--blue);border-bottom-color:var(--blue);font-weight:500; }
+.page-tab-actions { margin-left:auto;display:flex;align-items:center;gap:8px; }
+
+/* ===== BREADCRUMB ===== */
+.breadcrumb { padding:10px 20px;font-size:13px;color:#333;display:flex;align-items:center;gap:6px;background:#fff;border-bottom:1px solid #f0f0f0; }
+.badge-test { display:inline-flex;align-items:center;background:#fff7e6;color:#fa8c16;border:1px solid #ffd591;border-radius:2px;padding:1px 6px;font-size:11px;margin-left:4px; }
+
+/* ===== BUTTONS ===== */
+.btn { display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:4px;font-size:12px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;color:#333;white-space:nowrap;transition:all .2s; }
+.btn:hover { border-color:var(--blue);color:var(--blue); }
+.btn-primary { background:var(--blue);border-color:var(--blue);color:#fff; }
+.btn-primary:hover { background:#4096ff;border-color:#4096ff;color:#fff; }
+.btn-purple { background:#5b4fcf;border-color:#5b4fcf;color:#fff; }
+.btn-purple:hover { background:#7461d9;border-color:#7461d9;color:#fff; }
+.btn-sm { padding:3px 10px;font-size:11px; }
+.btn-danger { border-color:#ff4d4f;color:#ff4d4f; }
+.btn-danger:hover { background:#fff1f0; }
+
+/* ===== TAGS / BADGES ===== */
+.tag { display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:3px;font-size:11px;border:1px solid; }
+.tag-mid { background:#fafafa;color:#595959;border-color:#d9d9d9; }
+.tag-rule { background:var(--green-light);color:var(--green);border-color:var(--green-border); }
+.tag-custom { background:var(--purple-light);color:var(--purple);border-color:var(--purple-border); }
+.tag-selected { background:var(--blue-light);border:1px solid var(--blue-border);color:var(--blue);padding:2px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px;border-radius:2px; }
+.tag-selected .tag-close { cursor:pointer;color:#999;font-size:10px;margin-left:2px; }
+.tag-selected .tag-close:hover { color:var(--red); }
+
+/* ===== STATUS ===== */
+.status { display:inline-flex;align-items:center;gap:5px;font-size:12px; }
+.status-dot { width:6px;height:6px;border-radius:50%;flex-shrink:0; }
+.status-dot.blue { background:var(--blue); }
+.status-dot.green { background:var(--green); }
+.status-dot.red { background:var(--red); }
+.status-dot.gray { background:var(--gray); }
+.status-dot.orange { background:var(--orange); }
+.status-sub { font-size:11px;color:#999;margin-top:2px; }
+
+/* ===== FORM ELEMENTS ===== */
+.form-input { border:1px solid #d9d9d9;border-radius:4px;padding:6px 10px;font-size:12px;color:#333;background:#fff;outline:none;transition:border .2s;width:100%; }
+.form-input:focus { border-color:var(--blue);box-shadow:0 0 0 2px rgba(22,119,255,.1); }
+.form-input::placeholder { color:#bbb; }
+.form-input.error { border-color:var(--red); }
+.form-select { border:1px solid #d9d9d9;border-radius:4px;padding:5px 26px 5px 9px;font-size:12px;color:#333;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 8px center;appearance:none;cursor:pointer;outline:none; }
+.form-select:focus { border-color:var(--blue); }
+.form-label { font-size:12px;color:#333;margin-bottom:5px;display:block; }
+.form-label .req { color:var(--red); }
+.form-row { display:flex;align-items:flex-start;gap:8px;margin-bottom:12px; }
+.form-col { flex:1;min-width:0; }
+.help-icon { display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid #bbb;color:#999;font-size:9px;cursor:pointer;flex-shrink:0; }
+.radio-item { display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer; }
+.radio-item input[type=radio] { accent-color:var(--blue);cursor:pointer; }
+.checkbox-item { display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer; }
+.checkbox-item input { accent-color:var(--blue);cursor:pointer; }
+
+/* ===== ALERT BOXES ===== */
+.alert { display:flex;align-items:flex-start;gap:7px;padding:8px 12px;border-radius:4px;font-size:12px;margin-top:8px; }
+.alert-info { background:#e6f4ff;border:1px solid #91caff;color:#1677ff; }
+.alert-warning { background:#fff7e6;border:1px solid #ffd591;color:#fa8c16; }
+.alert-error { display:flex;align-items:center;gap:6px;color:var(--red);font-size:12px;margin-top:5px; }
+.alert-error-icon { width:14px;height:14px;border-radius:50%;background:var(--red);color:#fff;font-size:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0; }
+
+/* ===== DIVIDER ===== */
+.divider { border:none;border-top:1px solid #f0f0f0;margin:16px 0; }
+
+/* ===== MAIN LAYOUT ===== */
+.main-layout { display:flex;background:#fff;min-height:calc(100vh - 120px); }
+.sidebar { width:40px;background:#fff;border-right:1px solid #f0f0f0;display:flex;flex-direction:column;align-items:center;padding-top:8px; }
+.sidebar-item { writing-mode:vertical-rl;padding:12px 10px;font-size:11px;color:#666;cursor:pointer;border-left:2px solid transparent;white-space:nowrap;width:100%;text-align:center; }
+.sidebar-item:hover { color:var(--blue); }
+.sidebar-item.active { color:var(--blue);border-left-color:var(--blue);background:#e6f4ff; }
+.content-area { flex:1;padding:16px 20px;min-width:0; }
+
+/* ===== FILTER PANEL ===== */
+.filter-panel { border:1px solid #e8e8e8;border-radius:6px;padding:14px 16px;background:#fff;position:relative; }
+.filter-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:12px; }
+.filter-title { display:flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:#333;cursor:pointer; }
+.filter-title-dot { width:8px;height:8px;background:var(--blue);border-radius:50%; }
+.filter-subtitle { font-size:11px;color:#999;margin-left:6px; }
+.filter-actions { display:flex;align-items:center;gap:10px; }
+.link-btn { color:var(--blue);font-size:12px;cursor:pointer;white-space:nowrap; }
+.link-btn:hover { opacity:.8; }
+.filter-field { display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap; }
+.field-label { width:72px;text-align:right;font-size:12px;color:#555;flex-shrink:0; }
+.date-range { display:flex;align-items:center;gap:6px; }
+.date-input { border:1px solid #d9d9d9;border-radius:4px;padding:5px 8px;font-size:12px;color:#333;background:#fff;width:100px; }
+.filter-footer { display:flex;justify-content:flex-end;gap:8px;margin-top:14px; }
+.add-dim { color:var(--blue);font-size:12px;cursor:pointer; }
+
+/* ===== POPOVER — 已选中人群包 ===== */
+.crowd-popover { position:absolute;right:0;top:32px;background:#fff;border:1px solid #e8e8e8;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);width:350px;z-index:50;padding:14px; }
+.crowd-popover-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:10px; }
+.crowd-popover-title { display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500; }
+.crowd-item-card { background:#f5f7fa;border-radius:6px;padding:10px 12px;border:1px solid #e8e8e8; }
+.crowd-item-row1 { display:flex;justify-content:space-between;align-items:center;margin-bottom:5px; }
+.crowd-item-name { font-weight:600;font-size:12px;color:#222; }
+.crowd-item-rule { font-size:11px;color:#777;margin-bottom:7px; }
+.crowd-item-meta { display:flex;align-items:center;gap:5px;flex-wrap:wrap; }
+
+/* ===== DROPDOWN POPOVER ===== */
+.dropdown-popover { position:absolute;right:0;top:32px;background:#fff;border:1px solid #e8e8e8;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);width:440px;z-index:50; }
+.dp-search { padding:10px 12px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:8px; }
+.dp-search-input { flex:1;border:1px solid #d9d9d9;border-radius:4px;padding:5px 10px;font-size:12px;outline:none; }
+.dp-search-input:focus { border-color:var(--blue); }
+.dp-tabs { display:flex;padding:0 12px;border-bottom:1px solid #f0f0f0;gap:18px; }
+.dp-tab { padding:8px 0;font-size:12px;color:#666;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px; }
+.dp-tab.active { color:var(--blue);border-bottom-color:var(--blue); }
+.dp-list { max-height:300px;overflow-y:auto; }
+.dp-item { padding:10px 14px;cursor:pointer;border-bottom:1px solid #f7f7f7;position:relative;transition:background .15s; }
+.dp-item:hover { background:#f5f8ff; }
+.dp-item.selected { background:#e6f4ff; }
+.dp-item.disabled { opacity:.5;cursor:not-allowed; }
+.dp-item.disabled:hover { background:#fff; }
+.dp-item-title { font-size:12px;color:#222;font-weight:600;margin-bottom:3px; }
+.dp-item-rule { font-size:11px;color:#999;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:380px; }
+.dp-item-meta { display:flex;align-items:center;gap:5px;flex-wrap:wrap; }
+.dp-item-star { position:absolute;right:12px;top:10px;font-size:15px;cursor:pointer;color:#d9d9d9; }
+.dp-item-star.starred { color:#faad14; }
+.dp-footer { padding:8px 14px;border-top:1px solid #f0f0f0;text-align:right; }
+.dp-footer a { color:var(--blue);font-size:11px;text-decoration:none;cursor:pointer; }
+
+/* ===== DATA TABLE ===== */
+.data-table { width:100%;border-collapse:collapse;font-size:12px; }
+.data-table th { background:#fafafa;padding:9px 12px;border:1px solid #f0f0f0;text-align:center;font-weight:500;color:#333;white-space:nowrap; }
+.data-table th.left { text-align:left; }
+.data-table td { padding:9px 12px;border:1px solid #f0f0f0;text-align:center;color:#333; }
+.data-table td.left { text-align:left; }
+.th-tag { display:inline-block;background:#fff3cd;color:#d46b08;border:1px solid #ffc069;border-radius:2px;padding:1px 5px;font-size:10px;margin-right:4px; }
+.indicator-cell { display:flex;align-items:center;gap:4px; }
+.expand-arrow { color:#999;cursor:pointer;font-size:11px; }
+.chart-link { color:var(--blue);font-size:11px;cursor:pointer;margin-left:2px; }
+.val-red { color:#f5222d; }
+.val-blue { color:var(--blue); }
+.pagination { display:flex;align-items:center;justify-content:flex-end;padding:12px 16px;gap:8px;font-size:12px;border-top:1px solid #f0f0f0; }
+.page-btn { width:26px;height:26px;border:1px solid #d9d9d9;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#fff;cursor:pointer;font-size:12px; }
+.page-btn:hover { border-color:var(--blue);color:var(--blue); }
+.page-select { border:1px solid #d9d9d9;border-radius:4px;padding:3px 20px 3px 7px;font-size:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 5px center;appearance:none; }
+.page-input { width:36px;border:1px solid #d9d9d9;border-radius:4px;padding:3px;text-align:center;font-size:12px; }
+
+/* ===== LIST TABLE ===== */
+.list-table { width:100%;border-collapse:collapse; }
+.list-table th { background:#fafafa;padding:9px 12px;border-bottom:1px solid #f0f0f0;text-align:left;font-weight:500;color:#555;font-size:12px;white-space:nowrap; }
+.list-table td { padding:9px 12px;border-bottom:1px solid #f5f5f5;font-size:12px;color:#333;vertical-align:top; }
+.list-table tr:hover td { background:#fafcff; }
+.row-name { font-weight:600;color:#222;font-size:12px; }
+.row-desc { font-size:11px;color:#999;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px; }
+.op-btn { color:var(--blue);cursor:pointer;font-size:12px;white-space:nowrap; }
+.op-btn:hover { opacity:.7; }
+.op-btn.disabled { color:#bbb;cursor:not-allowed; }
+.op-btn.disabled:hover { opacity:1; }
+
+/* ===== CONFIRM TOOLTIP ===== */
+.confirm-tooltip { background:#fff;border:1px solid #e8e8e8;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.14);padding:12px 14px;font-size:12px;color:#333;position:absolute;right:0;top:28px;width:270px;z-index:100; }
+.confirm-tooltip-footer { display:flex;justify-content:flex-end;gap:8px;margin-top:10px; }
+
+/* ===== MODAL OVERLAY ===== */
+.modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center; }
+.modal { background:#fff;border-radius:8px;width:700px;max-width:95vw;max-height:90vh;overflow-y:auto;position:relative; }
+.modal-sm { width:460px; }
+.modal-header { display:flex;align-items:center;justify-content:space-between;padding:18px 24px 14px;border-bottom:1px solid #f0f0f0; }
+.modal-title { font-size:16px;font-weight:600;color:#1a1a1a; }
+.modal-close { font-size:18px;color:#999;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px; }
+.modal-close:hover { background:#f5f5f5;color:#333; }
+.modal-body { padding:24px; }
+.modal-footer { padding:14px 24px;border-top:1px solid #f0f0f0;display:flex;justify-content:flex-end;gap:10px; }
+.modal-section { border-top:1px solid #f0f0f0;margin-top:20px;padding-top:18px; }
+
+/* ===== SEGMENT TABS ===== */
+.seg-tabs { display:inline-flex;border:1px solid #d9d9d9;border-radius:4px;overflow:hidden; }
+.seg-tab { padding:7px 20px;font-size:13px;cursor:pointer;background:#fff;color:#333;border-right:1px solid #d9d9d9;transition:all .15s; }
+.seg-tab:last-child { border-right:none; }
+.seg-tab.active { background:var(--blue);color:#fff;border-color:var(--blue);font-weight:500; }
+.seg-tab:not(.active):hover { background:#f0f5ff;color:var(--blue); }
+
+/* ===== BEHAVIOR ROW ===== */
+.behavior-row { display:flex;align-items:center;gap:8px;margin-bottom:8px; }
+.behavior-add { display:flex;align-items:center;gap:5px;color:var(--blue);font-size:12px;cursor:pointer;margin-top:4px; }
+.behavior-add:hover { opacity:.8; }
+.behavior-hint { display:flex;align-items:center;gap:7px;background:#e6f4ff;border:1px solid #91caff;border-radius:4px;padding:7px 10px;font-size:12px;color:#1677ff;margin-top:8px; }
+
+/* ===== SEARCH BOX ===== */
+.search-box { display:flex;align-items:center;border:1px solid #d9d9d9;border-radius:4px;padding:5px 10px;background:#fff;width:280px;gap:6px; }
+.search-box input { border:none;outline:none;font-size:12px;color:#333;flex:1;background:transparent; }
+.search-icon { color:#bbb;font-size:12px; }
+
+/* ===== CONFIRM OVERLAY (save confirm) ===== */
+.save-confirm { position:absolute;bottom:70px;right:24px;background:#fff;border:1px solid #e8e8e8;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.14);padding:14px 16px;font-size:12px;color:#333;width:250px;z-index:10; }
+.save-confirm-text { display:flex;gap:8px;align-items:flex-start;line-height:1.6; }
+.save-confirm-footer { display:flex;justify-content:flex-end;gap:8px;margin-top:12px; }
+
+/* ===== PAGE VIEWS TOGGLE ===== */
+.view-nav { background:#fff;border-bottom:2px solid #e8e8e8;display:flex;align-items:center;padding:0 20px;gap:0; }
+.view-tab { padding:12px 20px;font-size:13px;color:#666;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s; }
+.view-tab.active { color:var(--blue);border-bottom-color:var(--blue);font-weight:500; }
+.view-tab:hover { color:var(--blue); }
+
+/* ===== TOOLTIP ===== */
+.has-tooltip { position:relative; }
+.tooltip-box { display:none;position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:#333;color:#fff;font-size:11px;padding:5px 9px;border-radius:4px;white-space:nowrap;z-index:99; }
+.has-tooltip:hover .tooltip-box { display:block; }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width:5px;height:5px; }
+::-webkit-scrollbar-thumb { background:#ddd;border-radius:3px; }
+::-webkit-scrollbar-track { background:transparent; }
+
+/* hidden util */
+.hidden { display:none!important; }
+</style>
+</head>
+<body>
+
+<!-- ===== TOP NAV ===== -->
+<nav class="top-nav">
+  <div class="nav-logo"></div>
+  <div class="nav-item">首页</div>
+  <div class="nav-item">场景 <span style="font-size:9px;color:#999;">▾</span></div>
+  <div class="nav-item active">实验 <span style="font-size:9px;">▾</span></div>
+  <div class="nav-item">分析 <span style="font-size:9px;color:#999;">▾</span></div>
+  <div class="nav-item">系统配置 <span style="font-size:9px;color:#999;">▾</span></div>
+  <div class="nav-item">知识中心 <span style="font-size:9px;color:#999;">▾</span></div>
+  <div class="nav-right">
+    <span>ⓘ p值与样本量</span>
+    <span>版本: <span class="version">V20240719</span></span>
+    <span>🔗 张三 李四</span>
+    <span>🔔 操作指引</span>
+    <span>& si01.li</span>
+    <span>□ 注销</span>
+  </div>
+</nav>
+
+<!-- ===== VIEW SWITCHER ===== -->
+<div class="view-nav">
+  <div class="view-tab active" onclick="switchView('analysis')">📊 实验分析看板</div>
+  <div class="view-tab" onclick="switchView('list')">📋 实验人群包管理</div>
+  <div class="view-tab" onclick="showCreateModal()">➕ 创建人群包</div>
+</div>
+
+<!-- =====================================================
+     VIEW 1: 实验分析看板
+====================================================== -->
+<div id="view-analysis">
+  <div class="breadcrumb">
+    实验列表 &gt; <strong>推荐实验8.28(10012709)</strong>
+    <span class="badge-test">调试中</span>
+  </div>
+  <div class="page-tabs">
+    <div class="page-tab">实验报告</div>
+    <div class="page-tab active">实验分析</div>
+    <div class="page-tab">实验详情</div>
+    <div class="page-tab-actions">
+      <button class="btn"><span>▶</span> 运行</button>
+      <button class="btn"><span>✎</span> 修改</button>
+      <button class="btn"><span>■</span> 结束</button>
+      <button class="btn">手工洗牌</button>
+      <button class="btn">···</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="sidebar">
+      <div class="sidebar-item">明细数据</div>
+      <div class="sidebar-item">跨天去重</div>
+      <div class="sidebar-item active">分析看板</div>
+      <div class="sidebar-item">实时监控</div>
+      <div class="sidebar-item">维度下钻</div>
+      <div class="sidebar-item">专属看板</div>
+      <div class="sidebar-item">其他分析</div>
+    </div>
+
+    <div class="content-area">
+      <!-- FILTER PANEL -->
+      <div class="filter-panel" id="filterPanel">
+        <div class="filter-header">
+          <div class="filter-title">
+            <span class="filter-title-dot"></span>
+            核心销售指标 ▾
+            <span class="filter-subtitle">*数据从20260101可看</span>
+          </div>
+          <div class="filter-actions" style="position:relative;">
+            <span class="link-btn" onclick="toggleDropdown()">叠加实验人群包</span>
+            <span class="link-btn" onclick="togglePanel()">收起 ∧</span>
+
+            <!-- 下拉选择面板 -->
+            <div class="dropdown-popover hidden" id="dropdownPopover">
+              <div class="dp-search">
+                <input class="dp-search-input" id="dpSearchInput" type="text" placeholder="请输入人群包ID或名称" oninput="filterDropdownItems(this.value)">
+                <span style="color:#bbb;">🔍</span>
+              </div>
+              <div class="dp-tabs">
+                <div class="dp-tab active" onclick="switchDpTab(this,'all')">全部</div>
+                <div class="dp-tab" onclick="switchDpTab(this,'starred')">我的收藏</div>
+              </div>
+              <div class="dp-list" id="dpList">
+                <!-- items injected by JS -->
+              </div>
+              <div class="dp-footer">
+                <a onclick="switchView('list')">⚙ 实验人群包管理</a>
+              </div>
+            </div>
+
+            <!-- 已选中人群包卡片 -->
+            <div class="crowd-popover hidden" id="crowdPopover">
+              <div class="crowd-popover-header">
+                <div class="crowd-popover-title">
+                  <span style="width:8px;height:8px;background:var(--blue);border-radius:50%;display:inline-block;"></span>
+                  当前实验进组UV叠加人群包
+                </div>
+                <span class="link-btn" style="color:#999;" onclick="cancelAllCrowd()">全部取消</span>
+              </div>
+              <div id="selectedCrowdContainer"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- filter fields -->
+        <div id="filterFields">
+          <div class="filter-field">
+            <div class="field-label">查询日期 <span class="help-icon">?</span></div>
+            <div class="date-range">
+              <input class="date-input" type="text" value="2025-10-01">
+              <span style="color:#999;">→</span>
+              <input class="date-input" type="text" value="2025-10-17">
+              <span style="color:#999;cursor:pointer;">📅</span>
+            </div>
+            <span style="color:var(--blue);font-size:17px;cursor:pointer;margin-left:2px;">⊕</span>
+          </div>
+          <div class="filter-field">
+            <div class="field-label">对照分支</div>
+            <select class="form-select"><option>搜索对照组</option></select>
+          </div>
+          <div class="filter-field">
+            <div class="field-label">实验分支</div>
+            <span class="tag-selected">搜索最优组 <span class="tag-close">×</span></span>
+            <span class="tag-selected">搜索最优组 <span class="tag-close">×</span></span>
+            <select class="form-select" style="min-width:50px;width:50px;"></select>
+            <label class="checkbox-item"><input type="checkbox"> 流量归一化</label>
+            <span class="help-icon">?</span>
+          </div>
+          <div class="filter-field">
+            <div class="field-label">进组UV <span class="help-icon">?</span></div>
+            <select class="form-select"><option>模拟进站可运营UV</option></select>
+          </div>
+          <div class="filter-field">
+            <div class="field-label">平台</div>
+            <label class="radio-item"><input type="radio" name="platform" checked> APP</label>
+            <label class="radio-item" style="margin-left:10px;"><input type="radio" name="platform"> 小程序</label>
+          </div>
+          <div class="filter-field">
+            <div class="field-label">数据维度 <span class="help-icon">?</span></div>
+            <select class="form-select"><option>11大人群</option></select>
+            <select class="form-select"><option>年轻女士</option></select>
+          </div>
+          <div class="filter-field" style="padding-left:80px;">
+            <select class="form-select"><option>商品一级业绩部类</option></select>
+            <select class="form-select"><option>女装</option></select>
+            <span style="color:var(--red);cursor:pointer;font-size:17px;">⊖</span>
+          </div>
+          <div class="filter-field" style="padding-left:80px;">
+            <span class="add-dim">+ 添加维度</span>
+          </div>
+          <div class="filter-field">
+            <div class="field-label">归因场景 <span class="help-icon">?</span></div>
+            <select class="form-select"><option>全站</option></select>
+          </div>
+          <div class="filter-footer">
+            <button class="btn">重置</button>
+            <button class="btn btn-primary">查询</button>
+            <button class="btn">↗ 分享</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DATA TABLE -->
+      <div style="margin-top:16px;">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+          <span style="color:var(--blue);font-size:12px;cursor:pointer;">⬇ 下载数据</span>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="left" style="width:220px;">指标</th>
+              <th><span class="th-tag">对照</span>搜索对照组（12345678）</th>
+              <th>搜索日常组（12345678）</th>
+              <th>搜索实验组（12345678）</th>
+            </tr>
+          </thead>
+          <tbody id="metricsBody">
+          </tbody>
+        </table>
+        <div class="pagination">
+          <select class="page-select"><option>10/页</option></select>
+          <span class="page-btn">‹</span><span style="padding:0 6px;">1</span><span class="page-btn">›</span>
+          跳转至 <input class="page-input" value="1">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     VIEW 2: 人群包管理列表
+====================================================== -->
+<div id="view-list" class="hidden">
+  <div style="padding:18px 24px;">
+    <div style="font-size:16px;font-weight:600;color:#1a1a1a;margin-bottom:16px;">实验人群包管理</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="请输入人群包ID或人群包名称" oninput="filterList(this.value)">
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn btn-purple" onclick="showCreateModal()">创建实验人群包</button>
+        <span class="link-btn" style="display:flex;align-items:center;gap:4px;">↺ 刷新</span>
+      </div>
+    </div>
+    <table class="list-table" id="listTable">
+      <thead>
+        <tr>
+          <th style="width:60px;">ID ⇅</th>
+          <th style="width:160px;">实验人群包名称</th>
+          <th style="width:70px;">人群粒度</th>
+          <th style="width:80px;">圈选方式 ⇅</th>
+          <th style="width:200px;">人群圈选规则</th>
+          <th>更新频率</th>
+          <th>数据状态</th>
+          <th>创建信息 ⇅</th>
+          <th style="width:110px;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="listBody"></tbody>
+    </table>
+    <div class="pagination">
+      <select class="page-select"><option>20/页</option></select>
+      <span class="page-btn">‹</span><span style="padding:0 6px;">1</span><span class="page-btn">›</span>
+      跳转至 <input class="page-input" value="1">
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     MODAL: 创建实验人群包
+====================================================== -->
+<div class="modal-overlay hidden" id="createModal">
+  <div class="modal" id="createModalContent">
+    <div class="modal-header">
+      <span class="modal-title">创建实验人群包</span>
+      <span class="modal-close" onclick="closeCreateModal()">×</span>
+    </div>
+    <div class="modal-body">
+      <!-- 基础信息 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+        <div>
+          <label class="form-label">实验人群包名称 <span class="req">*</span></label>
+          <input class="form-input" id="crowdName" type="text" placeholder="请输入人群名称">
+        </div>
+        <div>
+          <label class="form-label">人群粒度 <span class="req">*</span></label>
+          <div style="margin-top:6px;">
+            <label class="radio-item"><input type="radio" checked> mid（设备号）</label>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <label class="form-label">实验人群包描述</label>
+        <textarea class="form-input" id="crowdDesc" rows="2" placeholder="请输入描述...." style="resize:none;"></textarea>
+      </div>
+
+      <div class="modal-section">
+        <div style="font-size:13px;font-weight:500;color:#333;margin-bottom:12px;">圈选方式</div>
+        <div class="seg-tabs" style="margin-bottom:16px;">
+          <div class="seg-tab active" id="tabStandard" onclick="switchCircleMethod('standard')">标准规则圈选</div>
+          <div class="seg-tab" id="tabCustom" onclick="switchCircleMethod('custom')">自定义圈选</div>
+        </div>
+
+        <!-- 标准规则 -->
+        <div id="standardPanel">
+          <div class="form-row" style="align-items:center;gap:10px;margin-bottom:12px;">
+            <span style="font-size:12px;color:#333;white-space:nowrap;">平台：</span>
+            <label class="radio-item"><input type="radio" name="mplatform" checked> APP</label>
+            <label class="radio-item" style="margin-left:8px;"><input type="radio" name="mplatform"> 小程序</label>
+          </div>
+          <div style="margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#333;margin-bottom:8px;">
+              行为圈选：
+              <span class="behavior-add" onclick="addBehaviorRow()"><span style="font-size:16px;color:var(--blue);">⊕</span></span>
+            </div>
+            <div id="behaviorRows">
+              <div class="behavior-row">
+                <select class="form-select"><option>页面浏览行为</option><option>模块曝光</option><option>模块点击</option><option>usp人群包</option></select>
+                <select class="form-select"><option>场</option><option>页面</option><option>模块</option><option>包含</option></select>
+                <input class="form-input" type="text" placeholder="搜索列表" style="width:110px;">
+              </div>
+              <div class="behavior-row">
+                <select class="form-select"><option>usp人群包</option><option>页面浏览行为</option><option>模块曝光</option><option>模块点击</option></select>
+                <select class="form-select"><option>包含</option><option>场</option><option>页面</option></select>
+                <input class="form-input" type="text" placeholder="ug12345678" style="width:110px;">
+                <span style="color:var(--red);cursor:pointer;font-size:17px;" onclick="removeBehaviorRow(this)">⊖</span>
+              </div>
+            </div>
+            <div class="behavior-hint">
+              <span style="color:var(--blue);font-size:13px;">ⓘ</span>
+              一行多值取并集（or），多行数据取交集（and）
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <label class="form-label">数据查询窗口 <span class="req">*</span></label>
+            <div class="date-range" style="gap:10px;">
+              <div style="position:relative;flex:1;">
+                <input class="form-input" type="text" placeholder="选择时间" style="padding-right:30px;">
+                <span style="position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#bbb;">📅</span>
+              </div>
+              <div style="position:relative;flex:1;">
+                <input class="form-input" type="text" placeholder="选择时间" style="padding-right:30px;">
+                <span style="position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#bbb;">📅</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 自定义圈选 -->
+        <div id="customPanel" class="hidden">
+          <div class="form-row" style="align-items:center;gap:10px;margin-bottom:10px;">
+            <span style="font-size:12px;color:#333;white-space:nowrap;">更新频率：</span>
+            <label class="radio-item"><input type="radio" name="mfreq" id="freqDaily" checked onchange="updateCustomPanel()"> 每日更新</label>
+            <label class="radio-item" style="margin-left:8px;"><input type="radio" name="mfreq" id="freqTemp" onchange="updateCustomPanel()"> 临时分析</label>
+          </div>
+          <div id="dataStructRow" class="hidden" style="margin-bottom:10px;">
+            <div class="form-row" style="align-items:center;gap:10px;">
+              <span style="font-size:12px;color:#333;white-space:nowrap;">数据结构：</span>
+              <label class="radio-item"><input type="radio" name="mstruct" id="structDt" checked onchange="updateCustomPanel()"> 按时间分区（需'dt'分区）</label>
+              <label class="radio-item" style="margin-left:8px;"><input type="radio" name="mstruct" id="structStatic" onchange="updateCustomPanel()"> 静态列表（无'dt'）</label>
+            </div>
+          </div>
+          <div style="margin-bottom:4px;">
+            <label class="form-label">来源表名 <span class="req">*</span></label>
+            <input class="form-input" id="sourceTable" type="text" oninput="clearSourceError()">
+            <div class="alert-error hidden" id="sourceError">
+              <span class="alert-error-icon">✕</span>
+              <span id="sourceErrorMsg"></span>
+            </div>
+          </div>
+          <div id="customHint"></div>
+          <div id="queryWindowRow" class="hidden" style="margin-top:12px;">
+            <label class="form-label">数据查询窗口 <span class="req">*</span></label>
+            <div class="date-range" style="gap:10px;">
+              <div style="position:relative;flex:1;">
+                <input class="form-input" type="text" placeholder="选择时间" style="padding-right:30px;">
+                <span style="position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#bbb;">📅</span>
+              </div>
+              <div style="position:relative;flex:1;">
+                <input class="form-input" type="text" placeholder="选择时间" style="padding-right:30px;">
+                <span style="position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#bbb;">📅</span>
+              </div>
+            </div>
+            <div class="alert alert-warning" style="margin-top:8px;">
+              <span>⚠</span>此为快照数据，不会自动更新
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="position:relative;">
+      <div class="save-confirm hidden" id="saveConfirm">
+        <div class="save-confirm-text">
+          <span style="color:var(--orange);font-size:16px;">⚠</span>
+          实验人群包创建后不可修改，确认是否继续保存？
+        </div>
+        <div class="save-confirm-footer">
+          <button class="btn btn-sm" onclick="hideSaveConfirm()">取消</button>
+          <button class="btn btn-sm btn-primary" onclick="doSave()">确定</button>
+        </div>
+      </div>
+      <button class="btn" onclick="closeCreateModal()">取消</button>
+      <button class="btn btn-purple" onclick="onSaveClick()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONFIRM RELOAD MODAL ===== -->
+<div class="modal-overlay hidden" id="reloadModal">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <span class="modal-title" style="font-size:14px;">重新加载确认</span>
+      <span class="modal-close" onclick="closeReloadModal()">×</span>
+    </div>
+    <div class="modal-body" style="padding:20px 24px;">
+      <div style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.7;">
+        <span style="color:var(--orange);font-size:18px;margin-top:-1px;">⚠</span>
+        重新加载可能需要分钟或小时级别更新数据，且加载期间人群包不可用，确认要重刷吗？
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeReloadModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmReload()">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================
+// DATA
+// =====================================================
+const crowdPackages = [
+  { id:1008, name:'年轻客群', desc:'包含年轻男士、女士...', method:'standard', rule:'页面浏览-场-搜索列表or档期列表（and）ug12345678', freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)', status:'normal', statusText:'正常', statusSub:'数据可查日期：2026-01-01至2026-02-02', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:true },
+  { id:1007, name:'搜索曝光混合流点击', desc:'包含搜索列表曝光和...', method:'standard', rule:'页面浏览-场-搜索列表or档期列表（and）模块点击...', freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)', status:'init', statusText:'初始化中', statusSub:'正在回溯历史数据', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1005, name:'年轻客群', desc:'包含年轻男士、女士...', method:'standard', rule:'ug12345678', freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)', status:'stopped', statusText:'已停止', statusSub:'已停止每日更新，数据可查日期：2026-01-01至2026-03-01', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1004, name:'年轻客群', desc:'包含年轻男士、女士...', method:'standard', rule:'页面浏览-场-搜索列表（and）模块点击-场-首...', freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)', status:'failed', statusText:'失败', statusSub:'2026-02-02任务异常，数据停留至前一天', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1003, name:'年轻客群', desc:'包含年轻男士、女士...', method:'custom', rule:"select mid,dt from\nvipst_temp_mobile.dws...", freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)', status:'init', statusText:'初始化中', statusSub:'正在回溯历史数据', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1003, name:'年轻客群', desc:'包含年轻男士、女士...', method:'custom', rule:"select mid,dt from\nvipst_temp_mobile.dws...", freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)', status:'normal', statusText:'正常', statusSub:'数据可查日期：2026-01-01至2026-02-01', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1002, name:'年轻客群', desc:'包含年轻男士、女士...', method:'custom', rule:"select mid,dt from\nvipst_temp_mobile.dws...", freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)', status:'reloading', statusText:'重新加载中', statusSub:'正在执行SQL拉取数据', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1001, name:'年轻客群', desc:'包含年轻男士、女士...', method:'custom', rule:"select mid,dt from\nvipst_temp_mobile.dws...", freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)', status:'stopped', statusText:'已停止', statusSub:'已停止每日更新，数据可查日期：2026-01-01至2026-03-01', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1000, name:'年轻客群', desc:'包含年轻男士、女士...', method:'custom', rule:"select mid,dt from\nvipst_temp_mobile.dws...", freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)', status:'failed', statusText:'失败', statusSub:'任务异常', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1000, name:'年轻客群', desc:'包含年轻男士、女士...', method:'custom', rule:"select mid,dt from\nvipst_temp_mobile.dws...", freq:'临时分析', freqSub:'2026-01-01(起)~2026-01-07(止)', status:'init', statusText:'初始化中', statusSub:'正在执行SQL拉取数据', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1000, name:'年轻客群', desc:'包含年轻男士、女士...', method:'custom', rule:"select mid from\nvipst_temp_mobile.dws...", freq:'临时分析', freqSub:'静态列表', status:'reloading', statusText:'重新加载中', statusSub:'正在执行SQL拉取数据', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1000, name:'年轻客群', desc:'包含年轻男士、女士...', method:'custom', rule:"select mid from\nvipst_temp_mobile.dws...", freq:'临时分析', freqSub:'静态列表', status:'normal', statusText:'正常', statusSub:'最近数据加载日期：2026-02-08 15:23', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+  { id:1000, name:'年轻客群', desc:'包含年轻男士、女士...', method:'custom', rule:"select mid from\nvipst_temp_mobile.dws...", freq:'临时分析', freqSub:'静态列表', status:'failed', statusText:'失败', statusSub:'任务异常', creator:'孙悦（jessie.sun）', createTime:'2026-01-08 15:23', starred:false },
+];
+
+const metrics = ['净转化客户数','净订单数','净销售额','净转化率','净UV金额','退拒率','主观原因退拒率','尺码退拒率','非尺码退拒率','描述不符退拒率','质量问题退拒率','价格问题退拒率','拍错问题退拒率','包装问题退拒率','错发问题退拒率','物流问题退拒率','风控问题退拒率'];
+const metricVals = { '净转化客户数':['24,124','+0.12%','-0.23%'], '净订单数':['24,124','+0.12%','-0.23%'], '净销售额':['523.61','+0.53%','-0.23%'] };
+
+let selectedCrowd = null;
+let reloadTargetIdx = null;
+let currentDpTab = 'all';
+
+// =====================================================
+// INIT
+// =====================================================
+function init() {
+  renderMetrics();
+  renderListTable(crowdPackages);
+  renderDropdownItems(crowdPackages);
+}
+
+// =====================================================
+// VIEW SWITCH
+// =====================================================
+function switchView(view) {
+  document.querySelectorAll('.view-tab').forEach((t,i)=>{ t.classList.toggle('active', ['analysis','list','create'][i]===view); });
+  document.getElementById('view-analysis').classList.toggle('hidden', view!=='analysis');
+  document.getElementById('view-list').classList.toggle('hidden', view!=='list');
+  if(view==='list') renderListTable(crowdPackages);
+  // close dropdown if open
+  closeAllDropdowns();
+}
+
+// =====================================================
+// METRICS TABLE
+// =====================================================
+function renderMetrics() {
+  const tbody = document.getElementById('metricsBody');
+  tbody.innerHTML = metrics.map(m=>{
+    const vals = metricVals[m] || ['1234', '+0.53%', '-0.23%'];
+    const isSpecial = (m==='净转化率'||m==='净UV金额');
+    const v1class = (vals[1].startsWith('+')&&m!=='净订单数'&&m!=='净转化客户数') ? 'val-red' : '';
+    return `<tr>
+      <td class="left"><div class="indicator-cell">
+        <span class="expand-arrow">›</span> ${m} 
+        <span class="help-icon" style="${isSpecial?'background:#fff3e0;color:#fa8c16;border-color:#ffd591;':''}">${isSpecial?'!':'?'}</span>
+        <span class="chart-link">↗</span>
+      </div></td>
+      <td>${vals[0]}</td>
+      <td class="${v1class}">${vals[1]}</td>
+      <td>${vals[2]}</td>
+    </tr>`;
+  }).join('');
+}
+
+// =====================================================
+// LIST TABLE
+// =====================================================
+function statusDot(s) {
+  const map = { normal:'green', init:'blue', reloading:'blue', stopped:'gray', failed:'red' };
+  return map[s]||'gray';
+}
+function renderListTable(data) {
+  const tbody = document.getElementById('listBody');
+  tbody.innerHTML = data.map((d,i)=>{
+    const isCustom = d.method==='custom';
+    const canReload = isCustom;
+    const reloadDisabled = d.status==='init'||d.status==='reloading';
+    const methodTag = isCustom
+      ? `<span class="tag tag-custom">自定义</span>`
+      : `<span class="tag tag-rule">标准规则</span>`;
+    const opReload = canReload
+      ? `<span class="op-btn ${reloadDisabled?'disabled':''}" style="margin-left:6px;" onclick="${reloadDisabled?'':'openReloadModal('+i+')'}">重新加载</span>`
+      : '';
+    const freqSub = d.freqSub ? `<div class="status-sub">${d.freqSub}</div>`:'';
+    return `<tr id="listrow-${i}">
+      <td>${d.id}</td>
+      <td><div class="row-name">${d.name}</div><div class="row-desc" title="${d.desc}">${d.desc}</div></td>
+      <td><span class="tag tag-mid">mid</span></td>
+      <td>${methodTag}</td>
+      <td style="font-size:11px;color:#666;white-space:pre-line;">${d.rule}</td>
+      <td><div style="font-size:12px;">${d.freq}</div>${freqSub}</td>
+      <td>
+        <div class="status"><span class="status-dot ${statusDot(d.status)}"></span><span style="color:${d.status==='reloading'?'var(--blue)':d.status==='failed'?'var(--red)':''}">${d.statusText}</span></div>
+        <div class="status-sub">${d.statusSub}</div>
+      </td>
+      <td><div style="font-size:12px;">${d.creator}</div><div class="status-sub">${d.createTime}</div></td>
+      <td style="position:relative;">
+        <span class="op-btn" onclick="copyCrowd(${i})">复制</span>${opReload}
+        <div class="confirm-tooltip hidden" id="confirm-${i}">
+          <div style="display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.6;">
+            <span style="color:var(--orange);font-size:14px;">⚠</span>
+            重新加载可能需要分钟或小时级别更新数据，且加载期间人群包不可用，确认要重刷吗？
+          </div>
+          <div class="confirm-tooltip-footer">
+            <button class="btn btn-sm" onclick="closeConfirmTooltip(${i})">取消</button>
+            <button class="btn btn-sm btn-primary" onclick="doReload(${i})">确定</button>
+          </div>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterList(q) {
+  q = q.toLowerCase();
+  const filtered = q ? crowdPackages.filter(d=>d.name.toLowerCase().includes(q)||String(d.id).includes(q)) : crowdPackages;
+  renderListTable(filtered);
+}
+
+function copyCrowd(idx) {
+  const d = crowdPackages[idx];
+  showCreateModal();
+  setTimeout(()=>{ document.getElementById('crowdName').value = d.name+'_副本'; document.getElementById('crowdDesc').value = d.desc; },100);
+}
+
+function openReloadModal(idx) {
+  reloadTargetIdx = idx;
+  document.getElementById('reloadModal').classList.remove('hidden');
+}
+function closeReloadModal() { document.getElementById('reloadModal').classList.add('hidden'); }
+function confirmReload() {
+  if(reloadTargetIdx!==null) {
+    crowdPackages[reloadTargetIdx].status='reloading';
+    crowdPackages[reloadTargetIdx].statusText='重新加载中';
+    crowdPackages[reloadTargetIdx].statusSub='正在执行SQL拉取数据';
+    renderListTable(crowdPackages);
+  }
+  closeReloadModal();
+}
+function closeConfirmTooltip(i){ document.getElementById('confirm-'+i).classList.add('hidden'); }
+function doReload(i){ closeConfirmTooltip(i); openReloadModal(i); }
+
+// =====================================================
+// DROPDOWN SELECT
+// =====================================================
+function renderDropdownItems(data) {
+  const container = document.getElementById('dpList');
+  const showData = currentDpTab==='starred' ? data.filter(d=>d.starred) : data;
+  if(!showData.length){ container.innerHTML='<div style="padding:20px;text-align:center;color:#bbb;font-size:12px;">暂无数据</div>'; return; }
+  container.innerHTML = showData.map((d,i)=>{
+    const isDisabled = d.status==='init'||d.status==='reloading';
+    const isSelected = selectedCrowd && selectedCrowd.id===d.id;
+    const statusTag = getStatusTag(d.status, d.statusText, d.statusSub);
+    const methodTag = d.method==='custom' ? `<span class="tag tag-custom">自定义</span>` : `<span class="tag tag-rule">标准规则</span>`;
+    const starClass = d.starred?'starred':'';
+    return `<div class="dp-item ${isSelected?'selected':''} ${isDisabled?'disabled':''}" onclick="${isDisabled?'':('selectCrowd('+i+')')}">
+      <span class="dp-item-star ${starClass}" onclick="event.stopPropagation();toggleStar(${i})">${d.starred?'★':'☆'}</span>
+      <div class="dp-item-title">${d.id}：${d.name}</div>
+      <div class="dp-item-rule">圈选规则：${d.rule.replace(/\n/g,' ')}</div>
+      <div class="dp-item-meta">
+        <span class="tag tag-mid">mid</span>
+        ${methodTag}
+        <span class="tag" style="background:#fff;color:#555;border-color:#d9d9d9;font-size:10px;">${d.freq}</span>
+        ${statusTag}
+        ${isDisabled?'':'<span style="font-size:10px;color:#999;">'+d.statusSub+'</span>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function getStatusTag(status, text, sub) {
+  const map = { normal:'var(--green-light),var(--green),var(--green-border)', init:'var(--blue-light),var(--blue),var(--blue-border)', reloading:'var(--blue-light),var(--blue),var(--blue-border)', stopped:'var(--gray-light),var(--gray),var(--gray-border)', failed:'var(--red-light),var(--red),var(--red-border)' };
+  const [bg,color,border] = (map[status]||'#f5f5f5,#999,#ddd').split(',');
+  return `<span class="tag" style="background:${bg};color:${color};border-color:${border};font-size:10px;">● ${text}</span>`;
+}
+
+function toggleStar(idx) {
+  crowdPackages[idx].starred = !crowdPackages[idx].starred;
+  renderDropdownItems(crowdPackages);
+}
+
+function filterDropdownItems(q) {
+  const filtered = q ? crowdPackages.filter(d=>d.name.toLowerCase().includes(q.toLowerCase())||String(d.id).includes(q)) : crowdPackages;
+  renderDropdownItems(filtered);
+}
+
+function switchDpTab(el, tab) {
+  currentDpTab = tab;
+  document.querySelectorAll('.dp-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderDropdownItems(crowdPackages);
+}
+
+function selectCrowd(idx) {
+  const d = crowdPackages[idx];
+  selectedCrowd = d;
+  document.getElementById('dropdownPopover').classList.add('hidden');
+  renderSelectedCrowd(d);
+  document.getElementById('crowdPopover').classList.remove('hidden');
+  renderDropdownItems(crowdPackages);
+}
+
+function renderSelectedCrowd(d) {
+  const container = document.getElementById('selectedCrowdContainer');
+  const methodTag = d.method==='custom' ? `<span class="tag tag-custom" style="font-size:10px;">自定义</span>` : `<span class="tag tag-rule" style="font-size:10px;">标准规则</span>`;
+  const statusTag = getStatusTag(d.status, d.statusText, d.statusSub);
+  container.innerHTML = `<div class="crowd-item-card">
+    <div class="crowd-item-row1">
+      <span class="crowd-item-name">${d.id}: ${d.name}</span>
+      <span class="link-btn" style="color:#999;font-size:11px;" onclick="cancelCrowd()">取消</span>
+    </div>
+    <div class="crowd-item-rule">圈选规则: ${d.rule.replace(/\n/g,' ')}</div>
+    <div class="crowd-item-meta">
+      <span class="tag tag-mid" style="font-size:10px;">mid</span>
+      ${methodTag}
+      <span class="tag" style="background:#fff;color:#555;border-color:#d9d9d9;font-size:10px;">${d.freq}</span>
+      ${statusTag}
+      <span style="font-size:10px;color:#999;">${d.statusSub}</span>
+    </div>
+  </div>`;
+}
+
+function cancelCrowd() {
+  selectedCrowd = null;
+  document.getElementById('crowdPopover').classList.add('hidden');
+  renderDropdownItems(crowdPackages);
+}
+function cancelAllCrowd() { cancelCrowd(); }
+
+function toggleDropdown() {
+  const dp = document.getElementById('dropdownPopover');
+  const cp = document.getElementById('crowdPopover');
+  if(selectedCrowd) { cp.classList.toggle('hidden'); return; }
+  dp.classList.toggle('hidden');
+  cp.classList.add('hidden');
+  if(!dp.classList.contains('hidden')) renderDropdownItems(crowdPackages);
+}
+
+function closeAllDropdowns() {
+  document.getElementById('dropdownPopover').classList.add('hidden');
+  document.getElementById('crowdPopover').classList.add('hidden');
+}
+
+function togglePanel() {
+  const f = document.getElementById('filterFields');
+  f.classList.toggle('hidden');
+  document.querySelector('.filter-actions .link-btn:last-child').textContent = f.classList.contains('hidden') ? '展开 ∨' : '收起 ∧';
+}
+
+// =====================================================
+// CREATE MODAL
+// =====================================================
+function showCreateModal() {
+  document.getElementById('createModal').classList.remove('hidden');
+  resetCreateForm();
+}
+function closeCreateModal() {
+  document.getElementById('createModal').classList.add('hidden');
+  hideSaveConfirm();
+}
+function resetCreateForm() {
+  document.getElementById('crowdName').value='';
+  document.getElementById('crowdDesc').value='';
+  document.getElementById('sourceTable').value='';
+  document.getElementById('sourceError').classList.add('hidden');
+  hideSaveConfirm();
+  switchCircleMethod('standard');
+}
+
+function switchCircleMethod(method) {
+  document.getElementById('tabStandard').classList.toggle('active', method==='standard');
+  document.getElementById('tabCustom').classList.toggle('active', method==='custom');
+  document.getElementById('standardPanel').classList.toggle('hidden', method!=='standard');
+  document.getElementById('customPanel').classList.toggle('hidden', method!=='custom');
+  if(method==='custom') updateCustomPanel();
+}
+
+function updateCustomPanel() {
+  const isTemp = document.getElementById('freqTemp').checked;
+  const isStatic = document.getElementById('structStatic') && document.getElementById('structStatic').checked;
+  const dataStructRow = document.getElementById('dataStructRow');
+  const queryWindowRow = document.getElementById('queryWindowRow');
+  const hint = document.getElementById('customHint');
+  const sourceInput = document.getElementById('sourceTable');
+
+  dataStructRow.classList.toggle('hidden', !isTemp);
+  queryWindowRow.classList.toggle('hidden', !isTemp || isStatic);
+
+  if(!isTemp) {
+    // 每日更新
+    hint.innerHTML = `<div class="alert alert-info"><span>ⓘ</span>数据将根据'dt'分区每日滚动更新。请确保来源表保持一致的模式，以便进行自动化处理。</div>`;
+  } else if(isStatic) {
+    // 临时-不带dt
+    hint.innerHTML = `<div class="alert alert-info"><span>ⓘ</span>系统将导入表中所有不重复的 'mid' 值</div>`;
+  } else {
+    // 临时-带dt
+    hint.innerHTML = '';
+  }
+}
+
+function clearSourceError() {
+  document.getElementById('sourceError').classList.add('hidden');
+  document.getElementById('sourceTable').classList.remove('error');
+}
+
+function onSaveClick() {
+  const name = document.getElementById('crowdName').value.trim();
+  if(!name){ document.getElementById('crowdName').classList.add('error'); document.getElementById('crowdName').focus(); return; }
+  document.getElementById('crowdName').classList.remove('error');
+
+  const isCustom = document.getElementById('tabCustom').classList.contains('active');
+  if(isCustom) {
+    const table = document.getElementById('sourceTable').value.trim();
+    if(!table){ document.getElementById('sourceTable').classList.add('error'); document.getElementById('sourceTable').focus(); return; }
+    // simulate validation errors
+    const isTemp = document.getElementById('freqTemp').checked;
+    const isStatic = document.getElementById('structStatic') && document.getElementById('structStatic').checked;
+    const rand = Math.random();
+    if(rand < 0.25){
+      showSourceError('没有该来源表读取权限'); return;
+    } else if(rand < 0.5 && !isStatic){
+      showSourceError("验证不通过：来源表没有同时包含'mid'和'dt'严格字段"); return;
+    } else if(rand < 0.6 && isStatic){
+      showSourceError("验证不通过：来源表没有'mid'严格字段"); return;
+    }
+  }
+  document.getElementById('saveConfirm').classList.remove('hidden');
+}
+
+function showSourceError(msg) {
+  document.getElementById('sourceTable').classList.add('error');
+  document.getElementById('sourceErrorMsg').textContent = msg;
+  document.getElementById('sourceError').classList.remove('hidden');
+}
+
+function hideSaveConfirm() { document.getElementById('saveConfirm').classList.add('hidden'); }
+
+function doSave() {
+  const name = document.getElementById('crowdName').value.trim();
+  const desc = document.getElementById('crowdDesc').value.trim();
+  const isCustom = document.getElementById('tabCustom').classList.contains('active');
+  const newId = Math.max(...crowdPackages.map(d=>d.id)) + 1;
+  crowdPackages.unshift({
+    id:newId, name, desc:desc||'暂无描述', method:isCustom?'custom':'standard',
+    rule:isCustom?('select mid,dt from '+(document.getElementById('sourceTable').value||'your_table')):('新增规则'),
+    freq:'每日更新', freqSub:'2026-01-01(起)~2026-03-01(止)',
+    status:'init', statusText:'初始化中', statusSub:'正在回溯历史数据',
+    creator:'当前用户', createTime:new Date().toLocaleString('zh-CN').slice(0,16).replace('/','-').replace('/','-'),
+    starred:false
+  });
+  closeCreateModal();
+  renderListTable(crowdPackages);
+  renderDropdownItems(crowdPackages);
+  switchView('list');
+}
+
+function addBehaviorRow() {
+  const container = document.getElementById('behaviorRows');
+  const row = document.createElement('div');
+  row.className = 'behavior-row';
+  row.innerHTML = `<select class="form-select"><option>页面浏览行为</option><option>模块曝光</option><option>模块点击</option><option>usp人群包</option></select><select class="form-select"><option>场</option><option>页面</option><option>模块</option><option>包含</option></select><input class="form-input" type="text" placeholder="输入值" style="width:110px;"><span style="color:var(--red);cursor:pointer;font-size:17px;" onclick="removeBehaviorRow(this)">⊖</span>`;
+  container.appendChild(row);
+}
+function removeBehaviorRow(el) {
+  const rows = document.getElementById('behaviorRows').querySelectorAll('.behavior-row');
+  if(rows.length>1) el.closest('.behavior-row').remove();
+}
+
+// close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+  const dp = document.getElementById('dropdownPopover');
+  const cp = document.getElementById('crowdPopover');
+  const filterPanel = document.getElementById('filterPanel');
+  if(!dp.classList.contains('hidden') && !filterPanel.contains(e.target)) dp.classList.add('hidden');
+});
+
+// =====================================================
+// INIT
+// =====================================================
+init();
+</script>
+</body>
+</html>

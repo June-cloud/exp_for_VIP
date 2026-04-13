@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>实验标签管理</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#1677ff;--blue-h:#4096ff;--blue-bg:#e6f4ff;--blue-bd:#91caff;
+  --green:#52c41a;--green-bg:#f6ffed;--green-bd:#b7eb8f;
+  --red:#ff4d4f;--red-bg:#fff1f0;--red-bd:#ffa39e;
+  --orange:#fa8c16;--orange-bg:#fff7e6;--orange-bd:#ffd591;
+  --purple:#722ed1;--purple-bg:#f9f0ff;--purple-bd:#d3adf7;
+  --gray:#8c8c8c;--gray-bg:#f5f5f5;--gray-bd:#d9d9d9;
+  --text1:#1a1a1a;--text2:#262626;--text3:#595959;--text4:#8c8c8c;
+  --border:#f0f0f0;--border-base:#d9d9d9;
+  --shadow:0 4px 16px rgba(0,0,0,.10);--shadow-lg:0 8px 28px rgba(0,0,0,.14);
+  --font:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif
+}
+body{font-family:var(--font);font-size:13px;color:var(--text2);background:#f4f6f9;min-width:1280px}
+
+/* ── NAV ── */
+.g-nav{height:46px;background:#1c2333;display:flex;align-items:center;padding:0 16px;gap:0;position:sticky;top:0;z-index:300;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.nav-logo{width:48px;height:26px;background:var(--blue);border-radius:4px;margin-right:16px;flex-shrink:0}
+.nav-item{padding:0 13px;height:46px;display:flex;align-items:center;gap:3px;font-size:13px;color:rgba(255,255,255,.65);cursor:pointer;border-bottom:2px solid transparent;transition:all .18s;white-space:nowrap}
+.nav-item:hover{color:#fff}
+.nav-item.active{color:#fff;border-bottom-color:var(--blue)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px;color:rgba(255,255,255,.55)}
+.nav-right .ver{color:var(--blue);font-weight:600}
+
+/* ── PAGE ── */
+.page{padding:20px 24px}
+.page-title{font-size:16px;font-weight:700;color:var(--text1);margin-bottom:18px;letter-spacing:.01em}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.search-box{display:flex;align-items:center;gap:7px;border:1px solid var(--border-base);border-radius:6px;padding:6px 11px;background:#fff;width:235px;transition:border .18s}
+.search-box:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px rgba(22,119,255,.1)}
+.search-box svg{flex-shrink:0;color:#bbb}
+.search-box input{border:none;outline:none;font-size:12px;flex:1;font-family:var(--font);color:var(--text2);background:transparent}
+.search-box input::placeholder{color:#bfbfbf}
+.fav-label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text3);cursor:pointer;user-select:none}
+.fav-label input{accent-color:var(--blue);cursor:pointer;width:14px;height:14px}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.btn-refresh{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-size:12px;cursor:pointer;padding:2px 4px;border-radius:3px;transition:opacity .15s}
+.btn-refresh:hover{opacity:.75}
+.btn-create{display:inline-flex;align-items:center;gap:5px;background:var(--blue);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:13px;font-weight:500;cursor:pointer;transition:background .18s;box-shadow:0 2px 6px rgba(22,119,255,.28);white-space:nowrap}
+.btn-create:hover{background:var(--blue-h)}
+
+/* ── TABLE CARD ── */
+.table-card{background:#fff;border-radius:8px;border:1px solid #e8ecf2;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.main-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.main-table thead th{background:#fafbfd;padding:10px 12px;border-bottom:1px solid #edf0f5;text-align:left;font-weight:600;color:var(--text3);white-space:nowrap;position:sticky;top:46px;z-index:10}
+.main-table tbody td{padding:10px 12px;border-bottom:1px solid #f3f5f9;vertical-align:top}
+.main-table tbody tr:last-child td{border-bottom:none}
+.main-table tbody tr{transition:background .1s}
+.main-table tbody tr:hover td{background:#f8faff}
+
+/* column widths */
+.col-id{width:62px}
+.col-name{width:175px}
+.col-granularity{width:70px}
+.col-method{width:100px}
+.col-rule{width:190px}
+.col-freq{width:175px}
+.col-status{width:220px}
+.col-creator{width:140px}
+.col-ops{width:195px}
+
+/* ── CELL CONTENT ── */
+.c-name{font-weight:600;color:#000;font-size:12px;margin-bottom:2px;line-height:1.4}
+.c-desc{font-size:11px;color:var(--text4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px;line-height:1.4;position:relative}
+.rule-line{font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5;cursor:default}
+.freq-main{font-size:12px;color:var(--text2);margin-bottom:2px}
+.freq-sub{font-size:11px;color:var(--text4);line-height:1.5}
+.creator-main{font-size:12px;color:var(--text2);margin-bottom:2px}
+.creator-time{font-size:11px;color:var(--text4)}
+.id-cell{font-size:12px;color:var(--text3);font-weight:500}
+
+/* ── TAGS ── */
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11px;border:1px solid;white-space:nowrap;font-weight:500;line-height:1.6}
+.tag-mid{background:var(--gray-bg);color:var(--gray);border-color:var(--gray-bd)}
+.tag-behavior{background:var(--green-bg);color:var(--green);border-color:var(--green-bd)}
+.tag-custom{background:var(--purple-bg);color:var(--purple);border-color:var(--purple-bd)}
+
+/* ── STATUS ── */
+.status-row{display:flex;align-items:flex-start;gap:6px}
+.s-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.s-dot.blue{background:var(--blue)}
+.s-dot.green{background:var(--green)}
+.s-dot.red{background:var(--red)}
+.s-dot.dark{background:#595959}
+.s-name{font-size:12px;font-weight:500;margin-bottom:2px}
+.s-name.blue{color:var(--blue)}
+.s-name.green{color:var(--green)}
+.s-name.red{color:var(--red)}
+.s-name.dark{color:#595959}
+.s-sub{font-size:11px;color:var(--text4);line-height:1.5}
+
+/* ── OPS ── */
+.ops-wrap{display:flex;align-items:center;flex-wrap:wrap;gap:0;row-gap:3px}
+.op-btn{font-size:12px;color:var(--blue);cursor:pointer;padding:0 5px;white-space:nowrap;transition:opacity .14s;position:relative}
+.op-btn+.op-btn::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);height:10px;width:1px;background:#dde2ed}
+.op-btn:hover{opacity:.7}
+.op-btn.disabled{color:#c5cad8!important;cursor:not-allowed}
+.op-btn.disabled:hover{opacity:1}
+.op-btn.star-on{color:#faad14}
+.op-btn.star-off{color:#c5cad8}
+.op-btn.star-off:hover{color:#faad14;opacity:1}
+
+/* ── TOOLTIP ── */
+.has-tip{position:relative}
+.tip-content{display:none;position:absolute;bottom:calc(100% + 6px);left:0;background:#333;color:#fff;font-size:11px;padding:6px 10px;border-radius:5px;white-space:nowrap;z-index:999;max-width:320px;white-space:normal;line-height:1.6;pointer-events:none}
+.tip-content::after{content:'';position:absolute;top:100%;left:16px;border:5px solid transparent;border-top-color:#333}
+.has-tip:hover .tip-content{display:block}
+
+/* ── FILTER DROPDOWN ── */
+.th-method-wrap{display:inline-flex;align-items:center;gap:3px;cursor:pointer;position:relative}
+.filter-dropdown{display:none;position:absolute;top:calc(100% + 6px);left:-8px;background:#fff;border:1px solid var(--border-base);border-radius:6px;box-shadow:var(--shadow);z-index:100;min-width:120px;padding:4px 0}
+.filter-dropdown.open{display:block}
+.fd-item{padding:7px 14px;font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .12s}
+.fd-item:hover{background:var(--blue-bg);color:var(--blue)}
+.fd-item.selected{color:var(--blue);font-weight:500}
+.fd-item .fd-check{color:var(--blue);font-size:11px;margin-left:auto}
+
+/* ── SORT ICON ── */
+.sort-wrap{display:inline-flex;align-items:center;gap:3px;cursor:pointer}
+.sort-ico{display:flex;flex-direction:column;gap:1px}
+.sort-ico span{display:block;width:0;height:0;border-left:3px solid transparent;border-right:3px solid transparent}
+.sort-ico .up{border-bottom:4px solid #c0c8d8}
+.sort-ico .dn{border-top:4px solid #c0c8d8}
+.sort-ico.asc .up{border-bottom-color:var(--blue)}
+.sort-ico.desc .dn{border-top-color:var(--blue)}
+
+/* ── PAGINATION ── */
+.pagination{display:flex;align-items:center;justify-content:flex-end;padding:13px 16px;gap:8px;font-size:12px;color:var(--text3);border-top:1px solid var(--border)}
+.pg-select{border:1px solid var(--border-base);border-radius:4px;padding:4px 20px 4px 8px;font-size:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 5px center;appearance:none;cursor:pointer;outline:none}
+.pg-btn{width:28px;height:28px;border:1px solid var(--border-base);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#fff;cursor:pointer;transition:all .15s;font-size:12px}
+.pg-btn:hover:not(.disabled){border-color:var(--blue);color:var(--blue)}
+.pg-btn.disabled{color:#c5cad8;cursor:not-allowed}
+.pg-jump-input{width:36px;border:1px solid var(--border-base);border-radius:4px;padding:3px 4px;text-align:center;font-size:12px;outline:none;font-family:var(--font)}
+.pg-jump-input:focus{border-color:var(--blue)}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;border-radius:8px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;max-height:88vh}
+.modal-lg{width:660px}
+.modal-md{width:460px}
+.modal-sm{width:420px}
+.modal-xs{width:380px}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;padding:18px 24px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.modal-ttl{font-size:15px;font-weight:700;color:var(--text1)}
+.modal-cls{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text4);cursor:pointer;border-radius:4px;transition:all .15s;line-height:1}
+.modal-cls:hover{background:#f5f5f5;color:var(--text2)}
+.modal-body{padding:22px 24px;overflow-y:auto;flex:1}
+.modal-ft{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-shrink:0;position:relative}
+
+/* FORM */
+.f-row{display:grid;gap:20px;margin-bottom:16px}
+.f-row-2{grid-template-columns:1fr 1fr}
+.f-group{margin-bottom:16px}
+.f-group:last-child{margin-bottom:0}
+.f-label{font-size:12px;color:var(--text2);margin-bottom:6px;display:block;font-weight:500}
+.f-label .req{color:var(--red)}
+.f-input{width:100%;border:1px solid var(--border-base);border-radius:5px;padding:7px 11px;font-size:12px;font-family:var(--font);color:var(--text2);outline:none;transition:border .18s;background:#fff;line-height:1.5}
+.f-input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(22,119,255,.1)}
+.f-input.err{border-color:var(--red)}
+.f-input::placeholder{color:#bfbfbf}
+textarea.f-input{resize:none;min-height:72px}
+.f-hint-blue{background:var(--blue-bg);border:1px solid var(--blue-bd);border-radius:5px;padding:8px 12px;font-size:12px;color:#1677ff;display:flex;gap:7px;align-items:flex-start;line-height:1.6;margin-top:8px}
+.f-hint-orange{background:var(--orange-bg);border:1px solid var(--orange-bd);border-radius:5px;padding:8px 12px;font-size:12px;color:var(--orange);display:flex;gap:7px;align-items:flex-start;line-height:1.6;margin-top:8px}
+.f-err-msg{display:flex;align-items:center;gap:6px;color:var(--red);font-size:12px;margin-top:5px}
+.f-err-icon{width:14px;height:14px;border-radius:50%;background:var(--red);color:#fff;font-size:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.f-divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.radio-item{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer}
+.radio-item input{accent-color:var(--blue);cursor:pointer}
+.date-row{display:flex;align-items:center;gap:10px}
+.date-row > div{flex:1;position:relative}
+.date-ico{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:#bbb;font-size:13px;pointer-events:none}
+
+/* SEG TABS */
+.seg-tabs{display:inline-flex;border:1px solid var(--border-base);border-radius:5px;overflow:hidden;margin-bottom:18px}
+.seg-tab{padding:7px 22px;font-size:13px;cursor:pointer;background:#fff;color:var(--text2);border-right:1px solid var(--border-base);transition:all .15s;white-space:nowrap}
+.seg-tab:last-child{border-right:none}
+.seg-tab.active{background:var(--blue);color:#fff;font-weight:500}
+.seg-tab:not(.active):hover{background:var(--blue-bg);color:var(--blue)}
+
+/* BEHAVIOR ROWS */
+.beh-rows{display:flex;flex-direction:column;gap:8px}
+.beh-row{display:flex;align-items:center;gap:8px}
+.f-select{border:1px solid var(--border-base);border-radius:5px;padding:6px 26px 6px 10px;font-size:12px;font-family:var(--font);color:var(--text2);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 8px center;appearance:none;cursor:pointer;outline:none}
+.f-select:focus{border-color:var(--blue)}
+
+/* SAVE CONFIRM POPOVER */
+.save-pop{position:absolute;bottom:68px;right:24px;background:#fff;border:1px solid var(--border-base);border-radius:7px;box-shadow:var(--shadow-lg);padding:14px 16px;width:268px;z-index:10}
+.save-pop-body{display:flex;gap:9px;font-size:12px;color:var(--text2);line-height:1.65}
+.save-pop-ft{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+
+/* CONFIRM MODAL */
+.confirm-body{display:flex;gap:12px;align-items:flex-start}
+.confirm-icon{font-size:22px;flex-shrink:0;margin-top:-1px}
+.confirm-text{font-size:13px;color:var(--text2);line-height:1.75}
+
+/* BUTTON VARIANTS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:5px;font-size:12px;cursor:pointer;border:1px solid var(--border-base);background:#fff;color:var(--text2);transition:all .15s;white-space:nowrap;font-family:var(--font)}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-h);border-color:var(--blue-h)}
+.btn-danger{border-color:var(--red);color:var(--red)}
+.btn-danger:hover{background:var(--red-bg)}
+.btn-sm{padding:5px 12px;font-size:12px}
+
+.hidden{display:none!important}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#d0d5de;border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="g-nav">
+  <div class="nav-logo"></div>
+  <div class="nav-item">首页</div>
+  <div class="nav-item">场景 <span style="font-size:9px">▾</span></div>
+  <div class="nav-item active">实验 <span style="font-size:9px">▾</span></div>
+  <div class="nav-item">分析 <span style="font-size:9px">▾</span></div>
+  <div class="nav-item">系统配置 <span style="font-size:9px">▾</span></div>
+  <div class="nav-item">知识中心 <span style="font-size:9px">▾</span></div>
+  <div class="nav-right">
+    <span>ⓘ p值与样本量</span>
+    <span>版本: <span class="ver">V20240719</span></span>
+    <span>🔗 张三 李四</span>
+    <span>🔔 操作指引</span>
+    <span>& si01.li</span>
+    <span>□ 注销</span>
+  </div>
+</nav>
+
+<!-- PAGE -->
+<div class="page">
+  <div class="page-title">实验标签管理</div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="search-box">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="5.5" cy="5.5" r="4.5" stroke="#bbb" stroke-width="1.3"/><path d="M9 9l2.5 2.5" stroke="#bbb" stroke-width="1.3" stroke-linecap="round"/></svg>
+      <input type="text" id="searchInput" placeholder="请输入标签ID或名称" oninput="doFilter()">
+    </div>
+    <label class="fav-label">
+      <input type="checkbox" id="favCheck" onchange="doFilter()"> 我的收藏
+    </label>
+    <div class="tb-right">
+      <span class="btn-refresh" onclick="doRefresh()">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10.5 6A4.5 4.5 0 1 1 6 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M10.5 1.5v3h-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        刷新
+      </span>
+      <button class="btn-create" onclick="openCreate()">创建实验标签</button>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <table class="main-table" id="mainTable">
+      <thead>
+        <tr>
+          <th class="col-id">
+            <div class="sort-wrap" onclick="doSort('id')">
+              ID
+              <div class="sort-ico" id="sort-id"><span class="up"></span><span class="dn"></span></div>
+            </div>
+          </th>
+          <th class="col-name">实验标签名称</th>
+          <th class="col-granularity">粒度</th>
+          <th class="col-method">
+            <div class="th-method-wrap" onclick="toggleMethodDD(event)">
+              圈选方式
+              <svg width="9" height="6" viewBox="0 0 9 6" fill="none"><path d="M0 0l4.5 6L9 0" fill="#aaa"/></svg>
+              <div class="filter-dropdown" id="methodDD">
+                <div class="fd-item selected" data-val="all" onclick="selectMethod(event,'all')">全部 <span class="fd-check">✓</span></div>
+                <div class="fd-item" data-val="behavior" onclick="selectMethod(event,'behavior')">用户行为</div>
+                <div class="fd-item" data-val="custom" onclick="selectMethod(event,'custom')">自定义</div>
+              </div>
+            </div>
+          </th>
+          <th class="col-rule">圈选规则</th>
+          <th class="col-freq">更新频率</th>
+          <th class="col-status">数据状态</th>
+          <th class="col-creator">
+            <div class="sort-wrap" onclick="doSort('ctime')">
+              创建信息
+              <div class="sort-ico" id="sort-ctime"><span class="up"></span><span class="dn"></span></div>
+            </div>
+          </th>
+          <th class="col-ops">操作</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="pagination">
+      <select class="pg-select" id="pgSize" onchange="doFilter()">
+        <option value="20">20/页</option>
+        <option value="10">10/页</option>
+        <option value="50">50/页</option>
+      </select>
+      <span class="pg-btn" id="pgPrev" onclick="prevPage()">‹</span>
+      <span id="pgInfo" style="padding:0 6px;min-width:50px;text-align:center">1 / 1</span>
+      <span class="pg-btn" id="pgNext" onclick="nextPage()">›</span>
+      跳转至
+      <input class="pg-jump-input" id="pgJump" onkeydown="if(event.key==='Enter')jumpPage()">
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODAL: 修改
+═══════════════════════════════════════ -->
+<div class="overlay hidden" id="editModal">
+  <div class="modal modal-md">
+    <div class="modal-hd">
+      <span class="modal-ttl">修改标签</span>
+      <span class="modal-cls" onclick="closeModal('editModal')">×</span>
+    </div>
+    <div class="modal-body">
+      <div class="f-group">
+        <label class="f-label">标签名称 <span class="req">*</span></label>
+        <input class="f-input" id="edit_name" type="text" placeholder="请输入标签名称">
+        <div class="f-err-msg hidden" id="edit_name_err"><span class="f-err-icon">✕</span><span>请输入标签名称</span></div>
+      </div>
+      <div class="f-group">
+        <label class="f-label">标签描述</label>
+        <textarea class="f-input" id="edit_desc" placeholder="请输入描述..."></textarea>
+      </div>
+      <div class="f-hint-blue"><span>ⓘ</span>仅支持修改名称和标签描述，其他配置不可修改。权限限制：创建人或实验平台管理员。</div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-sm" onclick="closeModal('editModal')">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="doEdit()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODAL: 延期
+═══════════════════════════════════════ -->
+<div class="overlay hidden" id="extendModal">
+  <div class="modal modal-md">
+    <div class="modal-hd">
+      <span class="modal-ttl">延期</span>
+      <span class="modal-cls" onclick="closeModal('extendModal')">×</span>
+    </div>
+    <div class="modal-body">
+      <div class="f-group">
+        <label class="f-label">当前截止日期</label>
+        <div style="font-size:12px;color:var(--text3);padding:6px 0" id="extend_current">—</div>
+      </div>
+      <div class="f-group">
+        <label class="f-label">新截止日期 <span class="req">*</span></label>
+        <div style="position:relative">
+          <input class="f-input" id="extend_date" type="text" placeholder="请选择新的截止日期，必须晚于当前截止日期">
+          <span class="date-ico">📅</span>
+        </div>
+        <div class="f-err-msg hidden" id="extend_err"><span class="f-err-icon">✕</span><span>请输入新的截止日期</span></div>
+      </div>
+      <div class="f-hint-blue"><span>ⓘ</span>延期后，标签将在新截止日期后停止每日更新，历史数据保留可查。</div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-sm" onclick="closeModal('extendModal')">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="doExtend()">确定延期</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODAL: 取消 二次确认
+═══════════════════════════════════════ -->
+<div class="overlay hidden" id="cancelModal">
+  <div class="modal modal-xs">
+    <div class="modal-hd">
+      <span class="modal-ttl">确认取消</span>
+      <span class="modal-cls" onclick="closeModal('cancelModal')">×</span>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-body">
+        <span class="confirm-icon" style="color:var(--orange)">⚠</span>
+        <div class="confirm-text">取消后，数据次日不再更新，正在运行的任务将在本次执行结束后停止。<br><br>确认要取消此标签任务吗？</div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-sm" onclick="closeModal('cancelModal')">再想想</button>
+      <button class="btn btn-sm btn-danger" onclick="doCancel()">确认取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODAL: 重新加载 二次确认
+═══════════════════════════════════════ -->
+<div class="overlay hidden" id="reloadModal">
+  <div class="modal modal-xs">
+    <div class="modal-hd">
+      <span class="modal-ttl">重新加载确认</span>
+      <span class="modal-cls" onclick="closeModal('reloadModal')">×</span>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-body">
+        <span class="confirm-icon" style="color:var(--orange)">⚠</span>
+        <div class="confirm-text">重新加载可能需要分钟或小时级别更新数据，且加载期间标签不可用，确认要重刷吗？</div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-sm" onclick="closeModal('reloadModal')">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="doReload()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODAL: 创建实验标签
+═══════════════════════════════════════ -->
+<div class="overlay hidden" id="createModal">
+  <div class="modal modal-lg">
+    <div class="modal-hd">
+      <span class="modal-ttl">创建实验标签</span>
+      <span class="modal-cls" onclick="closeModal('createModal')">×</span>
+    </div>
+    <div class="modal-body">
+      <div class="f-row f-row-2">
+        <div class="f-group" style="margin-bottom:0">
+          <label class="f-label">标签名称 <span class="req">*</span></label>
+          <input class="f-input" id="c_name" type="text" placeholder="请输入标签名称">
+          <div class="f-err-msg hidden" id="c_name_err"><span class="f-err-icon">✕</span><span id="c_name_err_txt">请输入标签名称</span></div>
+        </div>
+        <div class="f-group" style="margin-bottom:0">
+          <label class="f-label">粒度 <span class="req">*</span></label>
+          <div style="padding:8px 0">
+            <label class="radio-item"><input type="radio" checked style="accent-color:var(--blue)"> mid（设备号）</label>
+          </div>
+        </div>
+      </div>
+      <div class="f-group" style="margin-top:16px">
+        <label class="f-label">标签描述</label>
+        <textarea class="f-input" id="c_desc" placeholder="请输入描述..."></textarea>
+      </div>
+
+      <hr class="f-divider">
+
+      <div style="font-size:13px;font-weight:600;color:var(--text1);margin-bottom:14px">圈选方式</div>
+      <div class="seg-tabs" id="circleTabs">
+        <div class="seg-tab active" onclick="switchCircle('behavior')">用户行为</div>
+        <div class="seg-tab" onclick="switchCircle('custom')">自定义</div>
+      </div>
+
+      <!-- 用户行为面板 -->
+      <div id="panelBehavior">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+          <span style="font-size:12px;color:var(--text2)">平台：</span>
+          <label class="radio-item"><input type="radio" name="c_plat" value="app" checked style="accent-color:var(--blue)"> APP</label>
+          <label class="radio-item" style="margin-left:8px"><input type="radio" name="c_plat" value="mini" style="accent-color:var(--blue)"> 小程序</label>
+        </div>
+        <div style="margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);margin-bottom:8px">
+            行为圈选：
+            <span onclick="addBehRow()" style="font-size:20px;color:var(--blue);cursor:pointer;line-height:1;display:inline-flex;align-items:center">⊕</span>
+          </div>
+          <div class="beh-rows" id="behRows">
+            <div class="beh-row">
+              <select class="f-select" style="width:136px" onchange="onBehTypeChange(this)">
+                <option>页面浏览行为</option><option>模块曝光</option><option>模块点击</option><option>usp人群包</option>
+              </select>
+              <select class="f-select" style="width:78px"><option>场</option><option>页面</option></select>
+              <input class="f-input" type="text" placeholder="搜索列表" style="flex:1">
+            </div>
+          </div>
+          <div class="f-hint-blue" style="margin-top:9px"><span>ⓘ</span>一行多值取并集（or），多行数据取交集（and）</div>
+        </div>
+        <div class="f-group">
+          <label class="f-label">数据查询窗口 <span class="req">*</span></label>
+          <div class="date-row">
+            <div><input class="f-input" type="text" id="beh_start" placeholder="开始日期（今天或未来）"><span class="date-ico">📅</span></div>
+            <div><input class="f-input" type="text" id="beh_end" placeholder="结束日期"><span class="date-ico">📅</span></div>
+          </div>
+          <div style="font-size:11px;color:var(--text4);margin-top:5px">开始日期仅支持今天或未来日期，结束日期过期后标签不再每日更新</div>
+        </div>
+      </div>
+
+      <!-- 自定义面板 -->
+      <div id="panelCustom" class="hidden">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <span style="font-size:12px;color:var(--text2);white-space:nowrap">更新频率：</span>
+          <label class="radio-item"><input type="radio" name="c_freq" id="c_daily" value="daily" checked onchange="updateCustomPanel()" style="accent-color:var(--blue)"> 每日更新</label>
+          <label class="radio-item" style="margin-left:10px"><input type="radio" name="c_freq" id="c_temp" value="temp" onchange="updateCustomPanel()" style="accent-color:var(--blue)"> 临时分析</label>
+        </div>
+        <div id="c_struct_row" class="hidden" style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <span style="font-size:12px;color:var(--text2);white-space:nowrap">数据结构：</span>
+          <label class="radio-item"><input type="radio" name="c_struct" id="c_with_dt" value="with_dt" checked onchange="updateCustomPanel()" style="accent-color:var(--blue)"> 按时间分区（需'dt'分区）</label>
+          <label class="radio-item" style="margin-left:8px"><input type="radio" name="c_struct" id="c_no_dt" value="no_dt" onchange="updateCustomPanel()" style="accent-color:var(--blue)"> 静态列表（无'dt'）</label>
+        </div>
+        <div class="f-group">
+          <label class="f-label">来源表名 <span class="req">*</span></label>
+          <input class="f-input" id="c_table" type="text" placeholder="请输入来源表名" oninput="clearTableErr()">
+          <div class="f-err-msg hidden" id="c_table_err"><span class="f-err-icon">✕</span><span id="c_table_err_txt"></span></div>
+        </div>
+        <div id="c_hint_area"></div>
+        <div id="c_window_row" class="hidden">
+          <div class="f-group" style="margin-top:12px">
+            <label class="f-label">数据查询窗口 <span class="req">*</span></label>
+            <div class="date-row">
+              <div><input class="f-input" type="text" id="c_start" placeholder="开始日期"><span class="date-ico">📅</span></div>
+              <div><input class="f-input" type="text" id="c_end" placeholder="结束日期"><span class="date-ico">📅</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <div class="save-pop hidden" id="savePop">
+        <div class="save-pop-body">
+          <span style="color:var(--orange);font-size:17px;flex-shrink:0;margin-top:-1px">⚠</span>
+          实验标签创建后圈选方式和来源配置不可修改，确认是否继续保存？
+        </div>
+        <div class="save-pop-ft">
+          <button class="btn btn-sm" onclick="hideSavePop()">取消</button>
+          <button class="btn btn-sm btn-primary" onclick="doCreate()">确定</button>
+        </div>
+      </div>
+      <button class="btn btn-sm" onclick="closeModal('createModal');hideSavePop()">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="onSaveCreate()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════ DATA ═══════════════════════════
+const RAW_DATA = [
+  {id:1008,name:'年轻客群',desc:'包含年轻男士、女士及年轻客群',method:'behavior',
+   rule:'页面浏览-场-搜索列表\n（and）ug12345678',
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'preparing',sText:'数据准备中',sSub:'正在准备数据',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1007,name:'搜索曝光混合流点击',desc:'包含搜索列表曝光和点击用户',method:'behavior',
+   rule:'页面浏览-场-搜索列表or档期列表（and）模块点击-场-首页',
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'normal',sText:'正常',sSub:'数据可查日期：2026-01-01至2026-02-01',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1005,name:'年轻客群',desc:'包含年轻男士、女士...',method:'behavior',
+   rule:'ug12345678',
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'stopped',sText:'已停止',sSub:'任务已过期，数据可查日期：2026-01-01至2026-03-01',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:true},
+
+  {id:1004,name:'年轻客群',desc:'包含年轻男士、女士...',method:'behavior',
+   rule:'页面浏览-场-搜索列表（and）模块点击-场-首页...',
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'cancelled',sText:'已取消',sSub:'任务已取消，数据可查日期：2026-01-01至2026-03-01',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1003,name:'年轻客群',desc:'包含年轻男士、女士...',method:'behavior',
+   rule:'页面浏览-场-搜索列表（and）模块点击-场-首页...',
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'failed',sText:'失败',sSub:'任务异常',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1003,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid,dt\nfrom vipst_mobile.dws...",
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'preparing',sText:'数据准备中',sSub:'正在准备数据',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1002,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid,dt\nfrom vipst_mobile.dws...",
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'normal',sText:'正常',sSub:'数据可查日期：2026-01-01至2026-02-01',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1001,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid,dt\nfrom vipst_mobile.dws...",
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'reloading',sText:'重新加载中',sSub:'正在执行SQL拉取数据',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1000,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid,dt\nfrom vipst_mobile.dws...",
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'stopped',sText:'已停止',sSub:'已停止每日更新，数据可查日期：2026-01-01至2026-03-01',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1000,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid,dt\nfrom vipst_mobile.dws...",
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'cancelled',sText:'已取消',sSub:'任务已取消，数据可查日期：2026-01-01至2026-03-01',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1000,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid,dt\nfrom vipst_mobile.dws...",
+   freq:'每日更新',freqSub:'2026-01-01(起)~2026-03-01(止)',
+   status:'failed',sText:'失败',sSub:'任务异常',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1000,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid\nfrom vipst_mobile.dws...",
+   freq:'临时分析',freqSub:'2026-01-01(起)~2026-01-07(止)',
+   status:'preparing',sText:'数据准备中',sSub:'正在准备数据',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1000,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid\nfrom vipst_mobile.dws...",
+   freq:'临时分析',freqSub:'静态列表',
+   status:'reloading',sText:'重新加载中',sSub:'正在执行SQL拉取数据',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1000,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid\nfrom vipst_mobile.dws...",
+   freq:'临时分析',freqSub:'静态列表',
+   status:'normal',sText:'正常',sSub:'最近数据加载日期：2026-02-08 15:23',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+
+  {id:1000,name:'年轻客群',desc:'包含年轻男士、女士...',method:'custom',
+   rule:"select distinct key as mid\nfrom vipst_mobile.dws...",
+   freq:'临时分析',freqSub:'静态列表',
+   status:'failed',sText:'失败',sSub:'任务异常',
+   creator:'孙悦（jessie.sun）',ctime:'2026-01-08 15:23',star:false},
+];
+
+// Status display config
+const S_CFG = {
+  preparing:{dot:'blue', cls:'blue', label:'数据准备中'},
+  normal:   {dot:'green',cls:'green',label:'正常'},
+  stopped:  {dot:'dark', cls:'dark', label:'已停止'},
+  cancelled:{dot:'dark', cls:'dark', label:'已取消'},
+  reloading:{dot:'blue', cls:'blue', label:'重新加载中'},
+  failed:   {dot:'red',  cls:'red',  label:'失败'},
+};
+
+// ═══════════════════════ STATE ═══════════════════════
+let DATA = RAW_DATA.map((d,i)=>({...d,_idx:i}));
+let displayData = [...DATA];
+let currentPage = 1;
+let methodFilter = 'all';
+let sortField = null;
+let sortDir = 'desc';
+let actionRow = null; // reference to the actual DATA item
+
+// ═══════════════════════ OPS LOGIC ═══════════════════════
+// Per spec:
+// behavior: 修改, 复制, 延期(running only), 取消(running only), 收藏
+// custom daily: 修改, 复制, 延期(running only), 取消(running only), 重新加载(not preparing/reloading), 收藏
+// custom temp: 修改, 复制, 取消(running only), 重新加载(not preparing/reloading), 收藏 (no 延期)
+
+function getRunning(d){return ['preparing','normal','reloading'].includes(d.status)}
+function isBehavior(d){return d.method==='behavior'}
+function isCustom(d){return d.method==='custom'}
+function isTemp(d){return d.freq==='临时分析'}
+function isDaily(d){return d.freq==='每日更新'}
+
+function buildOps(d, gIdx){
+  const running = getRunning(d);
+  const reloadDis = d.status==='preparing'||d.status==='reloading';
+  const ops = [];
+
+  // 修改
+  ops.push(`<span class="op-btn" onclick="openEdit(${gIdx})">修改</span>`);
+
+  // 复制
+  ops.push(`<span class="op-btn" onclick="openCopy(${gIdx})">复制</span>`);
+
+  // 延期: behavior all + custom daily, running only
+  if(!isTemp(d)){
+    ops.push(running
+      ? `<span class="op-btn" onclick="openExtend(${gIdx})">延期</span>`
+      : `<span class="op-btn disabled" title="仅运行中的标签支持延期">延期</span>`);
+  }
+
+  // 取消: running only
+  ops.push(running
+    ? `<span class="op-btn" onclick="openCancel(${gIdx})">取消</span>`
+    : `<span class="op-btn disabled" title="仅运行中的标签可取消">取消</span>`);
+
+  // 重新加载: custom only
+  if(isCustom(d)){
+    ops.push(reloadDis
+      ? `<span class="op-btn disabled" title="初始化或加载中不可重新加载">重新加载</span>`
+      : `<span class="op-btn" onclick="openReload(${gIdx})">重新加载</span>`);
+  }
+
+  // 收藏
+  ops.push(d.star
+    ? `<span class="op-btn star-on" onclick="toggleStar(${gIdx})" title="取消收藏">收藏</span>`
+    : `<span class="op-btn star-off" onclick="toggleStar(${gIdx})" title="收藏">收藏</span>`);
+
+  return ops.join('');
+}
+
+// ═══════════════════════ RENDER ═══════════════════════
+function doFilter(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const fav = document.getElementById('favCheck').checked;
+  displayData = DATA.filter(d=>{
+    const mQ = !q || d.name.toLowerCase().includes(q)||String(d.id).includes(q);
+    const mFav = !fav || d.star;
+    const mMethod = methodFilter==='all'||d.method===methodFilter;
+    return mQ&&mFav&&mMethod;
+  });
+  if(sortField) applySort();
+  currentPage = 1;
+  render();
+}
+
+function applySort(){
+  displayData.sort((a,b)=>{
+    let av=a[sortField], bv=b[sortField];
+    if(sortDir==='asc') return av>bv?1:av<bv?-1:0;
+    return av<bv?1:av>bv?-1:0;
+  });
+}
+
+function doSort(field){
+  if(sortField===field){ sortDir = sortDir==='asc'?'desc':'asc'; }
+  else{ sortField=field; sortDir='desc'; }
+  ['id','ctime'].forEach(f=>{
+    const el=document.getElementById('sort-'+f);
+    if(el){el.className='sort-ico'+(sortField===f?' '+(sortDir):'');}
+  });
+  applySort();
+  render();
+}
+
+function render(){
+  const size = parseInt(document.getElementById('pgSize').value);
+  const total = displayData.length;
+  const totalPages = Math.max(1,Math.ceil(total/size));
+  currentPage = Math.min(currentPage,totalPages);
+  const start=(currentPage-1)*size;
+  const slice=displayData.slice(start,start+size);
+
+  document.getElementById('pgInfo').textContent=`${currentPage} / ${totalPages}`;
+  document.getElementById('pgJump').value=currentPage;
+  document.getElementById('pgPrev').className='pg-btn'+(currentPage<=1?' disabled':'');
+  document.getElementById('pgNext').className='pg-btn'+(currentPage>=totalPages?' disabled':'');
+
+  const tbody=document.getElementById('tableBody');
+  if(!slice.length){
+    tbody.innerHTML=`<tr><td colspan="9" style="text-align:center;padding:48px;color:var(--text4);font-size:13px">暂无数据</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML=slice.map((d)=>{
+    const gIdx = DATA.indexOf(d);
+    const sc = S_CFG[d.status]||S_CFG.failed;
+    const methTag = d.method==='behavior'
+      ?`<span class="tag tag-behavior">用户行为</span>`
+      :`<span class="tag tag-custom">自定义</span>`;
+    const ruleHtml = d.rule.replace(/\n/g,'<br>');
+    const ruleTip  = d.rule.replace(/\n/g,' ');
+    return `<tr>
+      <td class="col-id"><span class="id-cell">${d.id}</span></td>
+      <td class="col-name">
+        <div class="c-name">${d.name}</div>
+        <div class="c-desc has-tip">${d.desc}<div class="tip-content">${d.desc}</div></div>
+      </td>
+      <td class="col-granularity"><span class="tag tag-mid">mid</span></td>
+      <td class="col-method">${methTag}</td>
+      <td class="col-rule">
+        <div class="rule-line has-tip">${ruleHtml}<div class="tip-content">${ruleTip}</div></div>
+      </td>
+      <td class="col-freq">
+        <div class="freq-main">${d.freq}</div>
+        <div class="freq-sub">${d.freqSub}</div>
+      </td>
+      <td class="col-status">
+        <div class="status-row">
+          <span class="s-dot ${sc.dot}"></span>
+          <div>
+            <div class="s-name ${sc.cls}">${sc.label}</div>
+            <div class="s-sub">${d.sSub}</div>
+          </div>
+        </div>
+      </td>
+      <td class="col-creator">
+        <div class="creator-main">${d.creator}</div>
+        <div class="creator-time">${d.ctime}</div>
+      </td>
+      <td class="col-ops"><div class="ops-wrap">${buildOps(d,gIdx)}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+function doRefresh(){
+  document.getElementById('searchInput').value='';
+  document.getElementById('favCheck').checked=false;
+  methodFilter='all';
+  sortField=null; sortDir='desc';
+  document.querySelectorAll('.sort-ico').forEach(el=>el.className='sort-ico');
+  document.querySelectorAll('.fd-item').forEach((el,i)=>{el.classList.toggle('selected',i===0);el.querySelectorAll('.fd-check').forEach(c=>el.remove());});
+  document.querySelectorAll('.fd-item')[0].innerHTML='全部 <span class="fd-check">✓</span>';
+  document.querySelectorAll('.fd-item')[1].textContent='用户行为';
+  document.querySelectorAll('.fd-item')[2].textContent='自定义';
+  displayData=[...DATA];
+  currentPage=1;
+  render();
+}
+
+// ═══════════════════════ PAGINATION ═══════════════════════
+function prevPage(){if(currentPage>1){currentPage--;render();}}
+function nextPage(){
+  const size=parseInt(document.getElementById('pgSize').value);
+  const total=Math.max(1,Math.ceil(displayData.length/size));
+  if(currentPage<total){currentPage++;render();}
+}
+function jumpPage(){
+  const v=parseInt(document.getElementById('pgJump').value);
+  const size=parseInt(document.getElementById('pgSize').value);
+  const total=Math.max(1,Math.ceil(displayData.length/size));
+  if(v>=1&&v<=total){currentPage=v;render();}
+}
+
+// ═══════════════════════ METHOD FILTER ═══════════════════════
+function toggleMethodDD(e){
+  e.stopPropagation();
+  document.getElementById('methodDD').classList.toggle('open');
+}
+function selectMethod(e,val){
+  e.stopPropagation();
+  methodFilter=val;
+  document.querySelectorAll('.fd-item').forEach(el=>{
+    el.classList.remove('selected');
+    el.querySelector('.fd-check')?.remove();
+  });
+  const target = e.currentTarget;
+  target.classList.add('selected');
+  const ck=document.createElement('span');ck.className='fd-check';ck.textContent='✓';
+  target.appendChild(ck);
+  document.getElementById('methodDD').classList.remove('open');
+  doFilter();
+}
+document.addEventListener('click',()=>document.getElementById('methodDD').classList.remove('open'));
+
+// ═══════════════════════ STAR ═══════════════════════
+function toggleStar(gIdx){
+  DATA[gIdx].star=!DATA[gIdx].star;
+  doFilter();
+}
+
+// ═══════════════════════ MODAL HELPERS ═══════════════════════
+function openModal(id){document.getElementById(id).classList.remove('hidden');}
+function closeModal(id){document.getElementById(id).classList.add('hidden');}
+
+// ═══════════════════════ EDIT ═══════════════════════
+function openEdit(gIdx){
+  actionRow=DATA[gIdx];
+  document.getElementById('edit_name').value=actionRow.name;
+  document.getElementById('edit_desc').value=actionRow.desc;
+  document.getElementById('edit_name').classList.remove('err');
+  document.getElementById('edit_name_err').classList.add('hidden');
+  openModal('editModal');
+}
+function doEdit(){
+  const n=document.getElementById('edit_name').value.trim();
+  if(!n){
+    document.getElementById('edit_name').classList.add('err');
+    document.getElementById('edit_name_err').classList.remove('hidden');
+    return;
+  }
+  actionRow.name=n;
+  actionRow.desc=document.getElementById('edit_desc').value.trim();
+  closeModal('editModal');
+  doFilter();
+}
+
+// ═══════════════════════ COPY ═══════════════════════
+function openCopy(gIdx){
+  openCreate();
+  const d=DATA[gIdx];
+  setTimeout(()=>{
+    document.getElementById('c_name').value=d.name+'_副本';
+    document.getElementById('c_desc').value=d.desc;
+    if(d.method==='custom') switchCircle('custom');
+  },60);
+}
+
+// ═══════════════════════ EXTEND ═══════════════════════
+function openExtend(gIdx){
+  actionRow=DATA[gIdx];
+  document.getElementById('extend_current').textContent=actionRow.freqSub;
+  document.getElementById('extend_date').value='';
+  document.getElementById('extend_date').classList.remove('err');
+  document.getElementById('extend_err').classList.add('hidden');
+  openModal('extendModal');
+}
+function doExtend(){
+  const v=document.getElementById('extend_date').value.trim();
+  if(!v){
+    document.getElementById('extend_date').classList.add('err');
+    document.getElementById('extend_err').classList.remove('hidden');
+    return;
+  }
+  const parts=actionRow.freqSub.split('~');
+  actionRow.freqSub=(parts[0]||'')+'~'+v+'(止)';
+  closeModal('extendModal');
+  doFilter();
+}
+
+// ═══════════════════════ CANCEL ═══════════════════════
+function openCancel(gIdx){actionRow=DATA[gIdx];openModal('cancelModal');}
+function doCancel(){
+  actionRow.status='cancelled';
+  actionRow.sText='已取消';
+  const today=new Date().toISOString().slice(0,10);
+  actionRow.sSub='任务已取消，数据可查日期：2026-01-01至'+today;
+  closeModal('cancelModal');
+  doFilter();
+}
+
+// ═══════════════════════ RELOAD ═══════════════════════
+function openReload(gIdx){actionRow=DATA[gIdx];openModal('reloadModal');}
+function doReload(){
+  actionRow.status='reloading';
+  actionRow.sText='重新加载中';
+  actionRow.sSub='正在执行SQL拉取数据';
+  closeModal('reloadModal');
+  doFilter();
+}
+
+// ═══════════════════════ CREATE ═══════════════════════
+function openCreate(){
+  // reset
+  ['c_name','c_desc','c_table'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.classList.remove('err');}});
+  ['c_name_err','c_table_err'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));
+  hideSavePop();
+  // reset radio
+  document.getElementById('c_daily').checked=true;
+  document.getElementById('c_with_dt').checked=true;
+  switchCircle('behavior');
+  openModal('createModal');
+}
+function closeCreate(){closeModal('createModal');hideSavePop();}
+function hideSavePop(){document.getElementById('savePop').classList.add('hidden');}
+
+function switchCircle(val){
+  document.querySelectorAll('.seg-tab').forEach((t,i)=>t.classList.toggle('active',['behavior','custom'][i]===val));
+  document.getElementById('panelBehavior').classList.toggle('hidden',val!=='behavior');
+  document.getElementById('panelCustom').classList.toggle('hidden',val!=='custom');
+  if(val==='custom') updateCustomPanel();
+}
+
+function updateCustomPanel(){
+  const isTemp=document.getElementById('c_temp').checked;
+  const isNoDt=document.getElementById('c_no_dt').checked;
+  document.getElementById('c_struct_row').classList.toggle('hidden',!isTemp);
+  const showWindow = !isTemp||(isTemp&&!isNoDt);
+  document.getElementById('c_window_row').classList.toggle('hidden',!showWindow||isNoDt);
+  const ha=document.getElementById('c_hint_area');
+  if(!isTemp){
+    ha.innerHTML=`<div class="f-hint-blue"><span>ⓘ</span>数据将根据'dt'分区每日滚动更新。请确保来源表保持一致的模式，以便进行自动化处理。</div>`;
+  } else if(isNoDt){
+    ha.innerHTML=`<div class="f-hint-blue"><span>ⓘ</span>系统将导入表中所有不重复的 'mid' 值</div>`;
+  } else {
+    ha.innerHTML=`<div class="f-hint-orange"><span>⚠</span>此为快照数据，不会自动更新</div>`;
+  }
+}
+
+function clearTableErr(){
+  document.getElementById('c_table').classList.remove('err');
+  document.getElementById('c_table_err').classList.add('hidden');
+}
+
+function addBehRow(){
+  const c=document.getElementById('behRows');
+  const div=document.createElement('div');
+  div.className='beh-row';
+  div.innerHTML=`<select class="f-select" style="width:136px" onchange="onBehTypeChange(this)"><option>页面浏览行为</option><option>模块曝光</option><option>模块点击</option><option>usp人群包</option></select><select class="f-select" style="width:78px"><option>场</option><option>页面</option></select><input class="f-input" type="text" placeholder="输入值" style="flex:1"><span onclick="this.closest('.beh-row').remove()" style="color:var(--red);font-size:20px;cursor:pointer;flex-shrink:0;line-height:1;display:inline-flex;align-items:center">⊖</span>`;
+  c.appendChild(div);
+}
+function onBehTypeChange(sel){
+  const row=sel.closest('.beh-row');
+  const s2=row.querySelectorAll('select')[1];
+  if(sel.value==='usp人群包'){s2.innerHTML='<option>包含</option>';}
+  else if(sel.value==='页面浏览行为'){s2.innerHTML='<option>场</option><option>页面</option>';}
+  else{s2.innerHTML='<option>场</option><option>模块</option>';}
+}
+
+function onSaveCreate(){
+  const n=document.getElementById('c_name').value.trim();
+  if(!n){
+    document.getElementById('c_name').classList.add('err');
+    document.getElementById('c_name_err').classList.remove('hidden');
+    document.getElementById('c_name_err_txt').textContent='请输入标签名称';
+    return;
+  }
+  document.getElementById('c_name').classList.remove('err');
+  document.getElementById('c_name_err').classList.add('hidden');
+
+  const isCus=!document.getElementById('panelCustom').classList.contains('hidden');
+  if(isCus){
+    const t=document.getElementById('c_table').value.trim();
+    if(!t){
+      document.getElementById('c_table').classList.add('err');
+      document.getElementById('c_table_err_txt').textContent='来源表名不能为空';
+      document.getElementById('c_table_err').classList.remove('hidden');
+      return;
+    }
+    // Simulate backend validation
+    const r=Math.random();
+    if(r<0.28){
+      document.getElementById('c_table').classList.add('err');
+      document.getElementById('c_table_err_txt').textContent="没有该来源表读取权限，请联系实验平台";
+      document.getElementById('c_table_err').classList.remove('hidden');return;
+    }
+    if(r<0.48){
+      const isNoDt=document.getElementById('c_no_dt')?.checked;
+      const msg=isNoDt
+        ?"验证不通过：来源表没有包含 'mid' 严格字段"
+        :"验证不通过：来源表没有同时包含 'mid' 和 'dt' 严格字段";
+      document.getElementById('c_table').classList.add('err');
+      document.getElementById('c_table_err_txt').textContent=msg;
+      document.getElementById('c_table_err').classList.remove('hidden');return;
+    }
+    document.getElementById('c_table_err').classList.add('hidden');
+    document.getElementById('c_table').classList.remove('err');
+  }
+  document.getElementById('savePop').classList.remove('hidden');
+}
+
+function doCreate(){
+  const isCus=!document.getElementById('panelCustom').classList.contains('hidden');
+  const isTemp=isCus&&document.getElementById('c_temp').checked;
+  const isNoDt=isCus&&document.getElementById('c_no_dt')?.checked;
+  const newId=Math.max(...DATA.map(d=>d.id))+1;
+  const newRow={
+    id:newId,
+    name:document.getElementById('c_name').value.trim(),
+    desc:document.getElementById('c_desc').value.trim()||'暂无描述',
+    method:isCus?'custom':'behavior',
+    rule:isCus
+      ?`select distinct key as mid${isNoDt?'':',dt'} from ${document.getElementById('c_table').value||'your_table'}`
+      :'页面浏览行为-场-新建规则',
+    freq:isTemp?'临时分析':'每日更新',
+    freqSub:isNoDt?'静态列表':'2026-01-01(起)~2026-12-31(止)',
+    status:'preparing',sText:'数据准备中',sSub:'正在准备数据',
+    creator:'当前用户',
+    ctime:new Date().toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-').slice(0,16),
+    star:false,_idx:DATA.length
+  };
+  DATA.unshift(newRow);
+  closeModal('createModal');
+  hideSavePop();
+  doFilter();
+}
+
+// ═══════════════════════ INIT ═══════════════════════
+doFilter();
+</script>
+</body>
+</html>
